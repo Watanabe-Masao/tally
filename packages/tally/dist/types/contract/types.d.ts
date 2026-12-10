@@ -60,9 +60,22 @@ export type Part = {
     readonly code: string;
     readonly meaning: string;
 };
+/**
+ * 量の種類（quantity.ts）：単位の指数（unit）・どの範囲の量か（scope。例：コアの部門・店全体・仕入）・率か（ratio）。
+ * 率は、同じ範囲の額の比（例：コアの売変 ÷ コアの粗売上）。範囲の違う額や率と組み合わせる所で止める。
+ */
+export type Quantity = {
+    readonly unit?: Readonly<Record<string, number>>;
+    readonly scope?: string;
+    readonly ratio?: boolean;
+};
+/** 演算が量をどう変えるか（芯が演算ごとに宣言する）。 */
+export type QuantityRule = "same" | "compare" | "mul" | "div" | "sqrt" | "square" | "keep" | "pure" | "sumOf" | "meanOf" | "varOf";
 /** 言葉のセット：定義（意味）と、起こり得る状態・どこに付くか・中身の区分・条件。量の意味から来る条件はここ。芯には置かない。 */
 type Word = {
     readonly meaning: string;
+    /** 量の種類（書けば、値を計算する前に式の使い方を確かめる） */
+    readonly quantity?: Quantity;
     readonly states?: readonly State[];
     readonly belongsTo?: string;
     readonly parts?: readonly Part[];
@@ -103,6 +116,7 @@ export type CoreSpec<V> = {
     readonly ops: Readonly<Record<string, {
         readonly promise: string;
         readonly apply: (args: readonly V[]) => V;
+        readonly quantity?: QuantityRule;
     } | null>>;
     /** 使う側のデータ（文字か、文字の並び）と木の中の数を、芯の値にする。読めない形は止める。 */
     readonly fromData: (data: DataValue) => V;
@@ -120,6 +134,8 @@ export type Evaluated<V> = {
     readonly value: V;
     readonly via: readonly string[];
     readonly inputs: Readonly<Record<string, Source>>;
+    /** 量の種類（契約に書いた量か、木から求めた量。分からなければ無い） */
+    readonly quantity?: Quantity;
     /** 目安を外れた知らせ（値は出した）。symbol が無いものは契約の結果の値の目安。 */
     readonly notices: readonly Notice[];
 };

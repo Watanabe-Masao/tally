@@ -5,6 +5,9 @@
 // 評価の途中で止めるもの：対応表に無い演算・まだ芯に無い演算（null）・芯が止めた計算（定義域の外など。芯の理由をそのまま付ける）。
 // 契約のつなぎ（evaluateAll）：記号の出どころが「前の契約の結果」なら、その契約を先に評価して値を渡す。輪・無い契約は止める。
 export * from "./types";
+export { quantityOf, describe as describeQuantity, QuantityError } from "./quantity";
+import { quantityOf, QuantityError } from "./quantity";
+import type { Quantity } from "./types";
 import type { CasesNode, Condition, Contract, CoreSpec, DataValue, Evaluated, Notice, Source, TreeNode } from "./types";
 
 /** 契約の誤り・評価できない理由。どの契約のどこで止まったかを付ける。 */
@@ -71,7 +74,25 @@ function apply<V>(core: CoreSpec<V>, c: Contract, conds: readonly Condition[] | 
   }
 }
 
-function run<V>(core: CoreSpec<V>, c: Contract, used: string[], env: Map<string, V>, sources: Readonly<Record<string, Source>>): Evaluated<V> {
+/** 量の種類を確かめる（値を計算する前）。合わなければ契約の id を付けて止める。 */
+function checkQuantity<V>(core: CoreSpec<V>, c: Contract, incoming: Readonly<Record<string, Quantity | undefined>> = {}): Quantity | undefined {
+  const rules = Object.fromEntries(Object.entries(core.ops).map(([k, op]) => [k, op?.quantity]));
+  try {
+    return quantityOf(rules, c, incoming);
+  } catch (e) {
+    if (e instanceof QuantityError) throw new ContractError(c.id, `量が合わない：${e.message}`);
+    throw e;
+  }
+}
+
+function run<V>(
+  core: CoreSpec<V>,
+  c: Contract,
+  used: string[],
+  env: Map<string, V>,
+  sources: Readonly<Record<string, Source>>,
+  quantity?: Quantity,
+): Evaluated<V> {
   const notices: Notice[] = [];
   for (const k of used) apply(core, c, c.symbols.find((s) => s.key === k)!.conditions, env.get(k)!, k, notices);
   const via: string[] = [];
@@ -111,7 +132,7 @@ function run<V>(core: CoreSpec<V>, c: Contract, used: string[], env: Map<string,
   const value = ev(c.tree);
   apply(core, c, c.conditions, value, undefined, notices);
   const inputs = Object.fromEntries(used.map((k) => [k, sources[k]!]));
-  return { contract: c.id, version: c.version, value, via, inputs, notices };
+  return { contract: c.id, version: c.version, value, via, inputs, ...(quantity ? { quantity } : {}), notices };
 }
 
 /** 契約を 1 つ評価する。values は記号 → データ（文字か文字の並び）、sources は記号 → 出どころ（ここではデータだけ）。 */
@@ -122,6 +143,7 @@ export function evaluate<V>(
   sources: Readonly<Record<string, Source>>,
 ): Evaluated<V> {
   const used = check(c);
+  const quantity = checkQuantity(core, c);
   const env = new Map<string, V>();
   for (const k of used) {
     if (!Object.hasOwn(values, k)) throw new ContractError(c.id, `記号 ${k} の値が無い`);
@@ -129,7 +151,7 @@ export function evaluate<V>(
     if (sources[k]!.from !== "data") throw new ContractError(c.id, `記号 ${k} は前の契約の結果：evaluateAll で評価する`);
     env.set(k, core.fromData(values[k]!));
   }
-  return run(core, c, used, env, sources);
+  return run(core, c, used, env, sources, quantity);
 }
 
 /** つないだ契約の 1 つ：契約と、記号ごとの出どころ（データの ref か、前の契約の id）。 */
@@ -161,6 +183,7 @@ export function evaluateAll<V>(
     const used = check(c);
     visiting.push(id);
     const env = new Map<string, V>();
+    const incoming: Record<string, Quantity | undefined> = {};
     for (const k of used) {
       if (!Object.hasOwn(it.sources, k)) throw new ContractError(id, `記号 ${k} の出どころが無い`);
       const s = it.sources[k]!;
@@ -169,11 +192,13 @@ export function evaluateAll<V>(
         env.set(k, core.fromData(data[s.ref]!));
       } else {
         if (!byId.has(s.contract)) throw new ContractError(id, `記号 ${k} の出どころの契約 ${s.contract} が無い`);
-        env.set(k, visit(s.contract).value);
+        const up = visit(s.contract);
+        env.set(k, up.value);
+        incoming[k] = up.quantity;
       }
     }
     visiting.pop();
-    const r = run(core, c, used, env, it.sources);
+    const r = run(core, c, used, env, it.sources, checkQuantity(core, c, incoming));
     done.set(id, r);
     order.push(r);
     return r;

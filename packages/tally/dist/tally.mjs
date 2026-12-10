@@ -10,11 +10,143 @@ var __exportAll = (all, no_symbols) => {
 	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return target;
 };
+// packages/tally/src/contract/quantity.ts
+const unitOf = (q) => q.unit ?? {};
+const keyOf = (u) => Object.entries(u).filter(([, e]) => e !== 0).sort(([a], [b]) => a < b ? -1 : 1).map(([k, e]) => e === 1 ? k : `${k}^${e}`).join("·");
+const sameUnit = (a, b) => keyOf(unitOf(a)) === keyOf(unitOf(b));
+const lit = (q) => q !== void 0 && q.literal === true;
+const scaled = (q, f) => {
+	const u = {};
+	for (const [k, e] of Object.entries(unitOf(q))) u[k] = e * f;
+	return u;
+};
+const combine = (a, b, sign) => {
+	const u = { ...unitOf(a) };
+	for (const [k, e] of Object.entries(unitOf(b))) u[k] = (u[k] ?? 0) + sign * e;
+	for (const k of Object.keys(u)) if (u[k] === 0) delete u[k];
+	return u;
+};
+const make = (unit, scope, ratio) => ({
+	unit,
+	...scope !== void 0 ? { scope } : {},
+	...ratio ? { ratio: true } : {}
+});
+const clash = (a, b) => a.scope !== void 0 && b.scope !== void 0 && a.scope !== b.scope;
+/** 人が読む形（止める理由に使う）。 */
+function describe(q) {
+	if (q === void 0) return "分からない量";
+	const where = q.scope ? `${q.scope}の` : "";
+	if (q.ratio) return `${where}率`;
+	const u = keyOf(unitOf(q));
+	return u ? `${where}量（${u}）` : `${where}単位の無い数`;
+}
+var QuantityError = class extends Error {};
+/** 演算 1 つの規則を当てる。args は引数の量（分からない量は undefined）。 */
+function rule(r, op, args) {
+	const known = args.filter((a) => a !== void 0 && !lit(a));
+	switch (r) {
+		case "same":
+		case "compare": {
+			const verb = r === "compare" ? "比べ" : "足し引きし";
+			for (let i = 1; i < known.length; i++) {
+				const a = known[0], b = known[i];
+				if (!sameUnit(a, b) || !!a.ratio !== !!b.ratio) throw new QuantityError(`${op}：種類の違う量（${describe(a)} と ${describe(b)}）を${verb}ている`);
+				if ((a.ratio || b.ratio) && clash(a, b)) throw new QuantityError(`${op}：範囲の違う率（${describe(a)} と ${describe(b)}）を${verb}ている`);
+			}
+			if (r === "compare") return make({});
+			if (args.some((a) => a === void 0)) return void 0;
+			if (known.length === 0) return {
+				unit: {},
+				literal: true
+			};
+			const f = known[0];
+			const scope = known.every((a) => a.scope === f.scope) ? f.scope : void 0;
+			return make({ ...unitOf(f) }, scope, f.ratio);
+		}
+		case "mul":
+		case "div": {
+			if (args.some((a) => a === void 0)) return void 0;
+			const [a, b] = args;
+			if (lit(b)) return a;
+			if (r === "mul" && lit(a)) return b;
+			const [rate, amount] = a.ratio && !b.ratio ? [a, b] : b.ratio && !a.ratio ? [b, a] : [void 0, void 0];
+			if (rate && amount && keyOf(unitOf(amount)) !== "" && clash(rate, amount)) throw new QuantityError(r === "mul" || rate === a ? `${op}：${describe(rate)}を、範囲の違う額（${describe(amount)}）に掛け合わせている` : `${op}：${describe(amount)}を、範囲の違う率（${describe(rate)}）で戻している`);
+			if (rate && amount) return make({ ...unitOf(amount) }, amount.scope ?? rate.scope);
+			if (r === "div" && sameUnit(a, b) && keyOf(unitOf(a)) !== "" && !a.ratio && !b.ratio) return make({}, a.scope === b.scope ? a.scope : void 0, true);
+			if (a.ratio && b.ratio) return make({}, void 0, false);
+			return make(combine(a, b, r === "mul" ? 1 : -1));
+		}
+		case "sqrt": {
+			const [a] = args;
+			if (a === void 0) return void 0;
+			const u = {};
+			for (const [k, e] of Object.entries(unitOf(a))) {
+				if (e % 2 !== 0) throw new QuantityError(`${op}：単位 ${keyOf(unitOf(a))} の平方根は単位が合わない`);
+				u[k] = e / 2;
+			}
+			return make(u, a.scope);
+		}
+		case "square": return args[0] === void 0 ? void 0 : make(scaled(args[0], 2), args[0].scope);
+		case "keep": return args[0];
+		case "pure": return make({});
+		case "sumOf":
+		case "meanOf": {
+			const [a] = args;
+			if (a === void 0) return void 0;
+			if (a.ratio) throw new QuantityError(`${op}：率（${describe(a)}）を${r === "sumOf" ? "足し合わせ" : "平均し"}ている。額を積み上げてから最後に 1 回だけ割る`);
+			return a;
+		}
+		case "varOf": return args[0] === void 0 ? void 0 : make(scaled(args[0], 2), args[0].scope);
+	}
+}
+const same = (a, b) => sameUnit(a, b) && !!a.ratio === !!b.ratio && !clash(a, b);
+/**
+* 契約の木の量を求める。incoming は記号 → つなぎで来た量（前の契約の量）。量の合わない使い方は QuantityError で止める。
+* 記号に書いた量と、つなぎで来た量の範囲が違うとき：記号に仮定（assumption）の条件があれば読み替えてよい（範囲の読み替えには理由を書く）。
+*/
+function quantityOf(rules, c, incoming = {}) {
+	const spec = new Map(c.symbols.map((s) => [s.key, s]));
+	const symQ = (k) => {
+		const s = spec.get(k);
+		const mine = s?.quantity;
+		const came = incoming[k];
+		if (mine && came && !same(mine, came)) {
+			if (!sameUnit(mine, came) || !!mine.ratio !== !!came.ratio) throw new QuantityError(`記号 ${k}：来た量（${describe(came)}）と、書いた量（${describe(mine)}）の種類が違う`);
+			if (!(s?.conditions ?? []).some((x) => x.kind === "assumption")) throw new QuantityError(`記号 ${k}：来た量（${describe(came)}）を ${describe(mine)} として使うには、読み替えの仮定（assumption）を書く`);
+		}
+		return mine ?? came;
+	};
+	const ev = (n) => {
+		if ("num" in n) return {
+			unit: {},
+			literal: true
+		};
+		if ("sym" in n) return symQ(n.sym);
+		if ("cases" in n) {
+			const cn = n;
+			for (const k of cn.cases) ev(k.if);
+			return rule("same", "場合分けの枝", [...cn.cases.map((k) => ev(k.then)), ev(cn.else)]);
+		}
+		const r = rules[n.op];
+		const args = n.args.map(ev);
+		return r === void 0 ? void 0 : rule(r, n.op, args);
+	};
+	const got = ev(c.tree);
+	const q = got && !lit(got) ? make({ ...unitOf(got) }, got.scope, got.ratio) : got && make({});
+	if (c.quantity && q) {
+		const d = c.quantity;
+		if (!sameUnit(d, q) || !!d.ratio !== !!q.ratio || clash(d, q)) throw new QuantityError(`契約の量は ${describe(d)} と書いたが、木は ${describe(q)} になる`);
+	}
+	return c.quantity ?? q;
+}
 // packages/tally/src/contract/index.ts
 var contract_exports = /* @__PURE__ */ __exportAll({
 	ContractError: () => ContractError,
+	QuantityError: () => QuantityError,
+	describeQuantity: () => describe,
 	evaluate: () => evaluate,
 	evaluateAll: () => evaluateAll,
+	quantityOf: () => quantityOf,
 	symbolsOf: () => symbolsOf
 });
 /** 契約の誤り・評価できない理由。どの契約のどこで止まったかを付ける。 */
@@ -81,7 +213,17 @@ function apply(core, c, conds, v, symbol, notices) {
 		else throw new ContractError(c.id, `${where}が${KIND[k.kind]}「${k.text}」を外れた`);
 	}
 }
-function run(core, c, used, env, sources) {
+/** 量の種類を確かめる（値を計算する前）。合わなければ契約の id を付けて止める。 */
+function checkQuantity(core, c, incoming = {}) {
+	const rules = Object.fromEntries(Object.entries(core.ops).map(([k, op]) => [k, op?.quantity]));
+	try {
+		return quantityOf(rules, c, incoming);
+	} catch (e) {
+		if (e instanceof QuantityError) throw new ContractError(c.id, `量が合わない：${e.message}`);
+		throw e;
+	}
+}
+function run(core, c, used, env, sources, quantity) {
 	const notices = [];
 	for (const k of used) apply(core, c, c.symbols.find((s) => s.key === k).conditions, env.get(k), k, notices);
 	const via = [];
@@ -127,12 +269,14 @@ function run(core, c, used, env, sources) {
 		value,
 		via,
 		inputs,
+		...quantity ? { quantity } : {},
 		notices
 	};
 }
 /** 契約を 1 つ評価する。values は記号 → データ（文字か文字の並び）、sources は記号 → 出どころ（ここではデータだけ）。 */
 function evaluate(core, c, values, sources) {
 	const used = check(c);
+	const quantity = checkQuantity(core, c);
 	const env = /* @__PURE__ */ new Map();
 	for (const k of used) {
 		if (!Object.hasOwn(values, k)) throw new ContractError(c.id, `記号 ${k} の値が無い`);
@@ -140,7 +284,7 @@ function evaluate(core, c, values, sources) {
 		if (sources[k].from !== "data") throw new ContractError(c.id, `記号 ${k} は前の契約の結果：evaluateAll で評価する`);
 		env.set(k, core.fromData(values[k]));
 	}
-	return run(core, c, used, env, sources);
+	return run(core, c, used, env, sources, quantity);
 }
 /**
 * 契約をつないで評価する。出どころが「前の契約の結果」の記号は、その契約を先に評価した値を受け取る。
@@ -164,6 +308,7 @@ function evaluateAll(core, items, data) {
 		const used = check(c);
 		visiting.push(id);
 		const env = /* @__PURE__ */ new Map();
+		const incoming = {};
 		for (const k of used) {
 			if (!Object.hasOwn(it.sources, k)) throw new ContractError(id, `記号 ${k} の出どころが無い`);
 			const s = it.sources[k];
@@ -172,11 +317,13 @@ function evaluateAll(core, items, data) {
 				env.set(k, core.fromData(data[s.ref]));
 			} else {
 				if (!byId.has(s.contract)) throw new ContractError(id, `記号 ${k} の出どころの契約 ${s.contract} が無い`);
-				env.set(k, visit(s.contract).value);
+				const up = visit(s.contract);
+				env.set(k, up.value);
+				incoming[k] = up.quantity;
 			}
 		}
 		visiting.pop();
-		const r = run(core, c, used, env, it.sources);
+		const r = run(core, c, used, env, it.sources, checkQuantity(core, c, incoming));
 		done.set(id, r);
 		order.push(r);
 		return r;

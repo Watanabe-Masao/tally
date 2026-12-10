@@ -1,4 +1,5 @@
 export * from "./types";
+export { quantityOf, describe as describeQuantity, QuantityError } from "./quantity";
 import type { Contract, CoreSpec, DataValue, Evaluated, Source, TreeNode } from "./types";
 /** 契約の誤り・評価できない理由。どの契約のどこで止まったかを付ける。 */
 export declare class ContractError extends Error {
