@@ -6,7 +6,17 @@
 export type TreeNode =
   | { readonly num: number | string }
   | { readonly sym: string }
-  | { readonly op: string; readonly args: readonly TreeNode[]; readonly [k: string]: unknown };
+  | { readonly op: string; readonly args: readonly TreeNode[]; readonly [k: string]: unknown }
+  | CasesNode;
+
+/**
+ * 場合分け（定義が場合で分かれる量。例：分母が 0 のときは 0 と定める）。上から順に if を確かめ、最初に真になった then だけを計算する。
+ * どれも真でなければ else。選ばれなかった枝は計算しない（0 で割る枝を先に計算して止まらない）。真偽の決め方は芯（CoreSpec.isTrue）。
+ */
+export type CasesNode = {
+  readonly cases: readonly { readonly if: TreeNode; readonly then: TreeNode }[];
+  readonly else: TreeNode;
+};
 
 /** 記号の値の出どころ（外部レビュー T-04）：使う側のデータか、前の契約の評価の結果だけ。 */
 export type Source = { readonly from: "data"; readonly ref: string } | { readonly from: "result"; readonly contract: string };
@@ -45,6 +55,8 @@ export type CoreSpec<V> = {
   readonly fromData: (data: DataValue) => V;
   /** 記号の範囲に入っているか（並びなら全部の要素）。 */
   readonly inDomain: (v: V, d: NonNullable<SymbolSpec["domain"]>) => boolean;
+  /** 場合分けの if の値を真偽にする（真偽にならない値は止める）。 */
+  readonly isTrue: (v: V) => boolean;
 };
 
 /** 使う側が渡すデータ：数を書いた文字か、その並び（浮動小数を経ない。外部レビュー T-02）。 */

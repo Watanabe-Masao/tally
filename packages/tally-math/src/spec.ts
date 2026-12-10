@@ -53,6 +53,20 @@ const data = (promise: string, name: string, f: (xs: Rational[]) => Rational | V
   },
 });
 
+/** 大小：片方がちょうどの数なら、もう片方は根・近い値でもよい（近い値が境目をまたげば芯が止める）。 */
+const compare = (name: string, f: (c: number) => boolean): Op => ({
+  promise: "core.compareToRational",
+  apply: (a) => {
+    arity(a, 2, name);
+    const x = value(a[0]!, name), y = value(a[1]!, name);
+    let c: number;
+    if (y.kind === "exact") c = core.compareToRational(x, y.value);
+    else if (x.kind === "exact") c = -core.compareToRational(y, x.value);
+    else throw new RangeError(`${name} は、片方がちょうどの数のときだけ比べる`);
+    return E(core.q(f(c) ? 1 : 0));
+  },
+});
+
 export const OPS: Readonly<Record<string, Op>> = {
   // 四則（根は掛け算・割り算で閉じる。足し算・引き算はちょうどの数だけ）
   add: two("core.plus", "add", (a, b) => core.plus(a, b)),
@@ -98,6 +112,13 @@ export const OPS: Readonly<Record<string, Op>> = {
     promise: "core.weightedMean",
     apply: (a) => (arity(a, 2, "weightedMean"), E(core.weightedMean(list(a[0]!, "weightedMean"), list(a[1]!, "weightedMean の重み")))),
   },
+  // 大小（場合分けの if に使う。真は 1・偽は 0 のちょうどの数）
+  eq: compare("eq", (c) => c === 0),
+  ne: compare("ne", (c) => c !== 0),
+  lt: compare("lt", (c) => c < 0),
+  le: compare("le", (c) => c <= 0),
+  gt: compare("gt", (c) => c > 0),
+  ge: compare("ge", (c) => c >= 0),
   // 教材の式の木にある名前で、まだ芯に無いもの
   prod: null,
   int: null,
@@ -122,5 +143,12 @@ function inDomain(v: Datum, d: { min?: string; max?: string; minOpen?: boolean; 
   return isList(v) ? v.every(ok) : ok(v);
 }
 
-/** 骨格の評価（contract.evaluate）に渡す芯の約束。 */
-export const SPEC: contract.CoreSpec<Datum> = { id: CORE_ID, version: CORE_VERSION, ops: OPS, fromData, inDomain };
+/** 場合分けの if：ちょうどの 1 は真、ちょうどの 0 は偽。それ以外（2・根・並びなど）は止める（真偽の取り違えを黙って通さない）。 */
+function isTrue(v: Datum): boolean {
+  if (isList(v) || v.kind !== "exact" || v.value.d !== 1n || (v.value.n !== 0n && v.value.n !== 1n))
+    throw new RangeError("場合分けの if は、大小の演算（eq・lt など）の結果（1 か 0）にする");
+  return v.value.n === 1n;
+}
+
+/** 骨格の評価（contract.evaluate・evaluateAll）に渡す芯の約束。 */
+export const SPEC: contract.CoreSpec<Datum> = { id: CORE_ID, version: CORE_VERSION, ops: OPS, fromData, inDomain, isTrue };

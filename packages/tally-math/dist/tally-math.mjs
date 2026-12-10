@@ -1307,6 +1307,19 @@ const data = (promise, name, f) => ({
 		return "kind" in r ? r : E(r);
 	}
 });
+/** 大小：片方がちょうどの数なら、もう片方は根・近い値でもよい（近い値が境目をまたげば芯が止める）。 */
+const compare = (name, f) => ({
+	promise: "core.compareToRational",
+	apply: (a) => {
+		arity(a, 2, name);
+		const x = value(a[0], name), y = value(a[1], name);
+		let c;
+		if (y.kind === "exact") c = compareToRational(x, y.value);
+		else if (x.kind === "exact") c = -compareToRational(y, x.value);
+		else throw new RangeError(`${name} は、片方がちょうどの数のときだけ比べる`);
+		return E(q(f(c) ? 1 : 0));
+	}
+});
 const OPS = {
 	add: two("core.plus", "add", (a, b) => plus(a, b)),
 	sub: two("core.minus", "sub", minus),
@@ -1362,6 +1375,12 @@ const OPS = {
 		promise: "core.weightedMean",
 		apply: (a) => (arity(a, 2, "weightedMean"), E(weightedMean(list(a[0], "weightedMean"), list(a[1], "weightedMean の重み"))))
 	},
+	eq: compare("eq", (c) => c === 0),
+	ne: compare("ne", (c) => c !== 0),
+	lt: compare("lt", (c) => c < 0),
+	le: compare("le", (c) => c <= 0),
+	gt: compare("gt", (c) => c > 0),
+	ge: compare("ge", (c) => c >= 0),
 	prod: null,
 	int: null,
 	fn: null
@@ -1382,12 +1401,18 @@ function inDomain(v, d) {
 	};
 	return isList(v) ? v.every(ok) : ok(v);
 }
-/** 骨格の評価（contract.evaluate）に渡す芯の約束。 */
+/** 場合分けの if：ちょうどの 1 は真、ちょうどの 0 は偽。それ以外（2・根・並びなど）は止める（真偽の取り違えを黙って通さない）。 */
+function isTrue(v) {
+	if (isList(v) || v.kind !== "exact" || v.value.d !== 1n || v.value.n !== 0n && v.value.n !== 1n) throw new RangeError("場合分けの if は、大小の演算（eq・lt など）の結果（1 か 0）にする");
+	return v.value.n === 1n;
+}
+/** 骨格の評価（contract.evaluate・evaluateAll）に渡す芯の約束。 */
 const SPEC = {
 	id: CORE_ID,
 	version: CORE_VERSION,
 	ops: OPS,
 	fromData,
-	inDomain
+	inDomain,
+	isTrue
 };
 export { CORE_ID, CORE_VERSION, OPS, SPEC, core_exports as core, present_exports as present };

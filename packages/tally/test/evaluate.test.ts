@@ -11,11 +11,16 @@ const toy: contract.CoreSpec<V> = {
   version: "0",
   ops: {
     add: { promise: "toy.add", apply: ([a, b]) => a! + b! },
+    isZero: { promise: "toy.isZero", apply: ([a]) => (a === 0 ? 1 : 0) },
     half: { promise: "toy.half", apply: ([a]) => { if (a! % 2) throw new RangeError("奇数は半分にしない"); return a! / 2; } },
     later: null,
   },
   fromData: (d) => (Array.isArray(d) ? d.join("").length : String(d).length),
   inDomain: (v, d) => (d.min === undefined || v >= Number(d.min)) && (d.max === undefined || v <= Number(d.max)),
+  isTrue: (v) => {
+    if (v !== 0 && v !== 1) throw new RangeError("真偽は 0 か 1");
+    return v === 1;
+  },
 };
 const calc = (tree: contract.TreeNode, symbols: contract.SymbolSpec[] = [{ key: "x", meaning: "名前" }]): contract.Contract => ({
   id: "C-1", version: 1, kind: "calc", tree, symbols, citations: [],
@@ -44,5 +49,53 @@ describe("契約の評価", () => {
   it("止めた理由には契約の id が付く", () => {
     expect(() => contract.evaluate(toy, calc({ sym: "x" }), {}, src)).toThrow(contract.ContractError);
     expect(() => contract.evaluate(toy, calc({ sym: "x" }), {}, src)).toThrow(/^C-1：/);
+  });
+});
+
+// 場合分け：選ばれた枝だけを計算する（0 で割る枝を先に計算して止まらない）。
+// 想定する故障：全部の枝を先に計算する／else に落ちない／真偽にならない値を黙って真にする。
+describe("場合分け", () => {
+  const tree: contract.TreeNode = { cases: [{ if: { op: "isZero", args: [{ sym: "x" }] }, then: { num: "" } }], else: { op: "half", args: [{ sym: "x" }] } };
+  it("if が真なら then だけ（else の half は計算しない：奇数でも止まらない）", () => {
+    const r = contract.evaluate(toy, calc(tree), { x: "" }, src);
+    expect(r.value).toBe(0);
+    expect(r.via).toEqual(["toy.isZero"]);
+  });
+  it("どれも真でなければ else", () => {
+    expect(contract.evaluate(toy, calc(tree), { x: "ab" }, src).value).toBe(1);
+  });
+  it("真偽にならない if は止める", () => {
+    const t2: contract.TreeNode = { cases: [{ if: { sym: "x" }, then: { num: "" } }], else: { num: "" } };
+    expect(() => contract.evaluate(toy, calc(t2), { x: "abc" }, src)).toThrow(/真偽にできない/);
+  });
+  it("cases が空・else が無い形は止める", () => {
+    expect(() => contract.symbolsOf({ cases: [], else: { num: 1 } } as unknown as contract.TreeNode)).toThrow(/場合分け/);
+    expect(() => contract.symbolsOf({ cases: [{ if: { num: 1 }, then: { num: 1 } }] } as unknown as contract.TreeNode)).toThrow(/場合分け/);
+  });
+});
+
+// 契約のつなぎ：前の契約の結果を、次の契約の記号の値にする。
+// 想定する故障：順番を間違えて値が無いまま計算する／輪で止まらない（無限に回る）／無い契約・無いデータを黙って通す／出どころを inputs に残さない。
+describe("契約のつなぎ（evaluateAll）", () => {
+  const c = (id: string, tree: contract.TreeNode, keys: string[]): contract.Contract => ({
+    id, version: 1, kind: "calc", tree, symbols: keys.map((key) => ({ key, meaning: key })), citations: [],
+  });
+  const A = { contract: c("A", { op: "add", args: [{ sym: "p" }, { sym: "q" }] }, ["p", "q"]), sources: { p: { from: "data", ref: "D-p" }, q: { from: "data", ref: "D-q" } } } as const;
+  const B = { contract: c("B", { op: "half", args: [{ sym: "a" }] }, ["a"]), sources: { a: { from: "result", contract: "A" } } } as const;
+  it("後ろの契約を先に並べても、前の契約から評価して値を渡す", () => {
+    const r = contract.evaluateAll(toy, [B, A], { "D-p": "ab", "D-q": "cd" });
+    expect(r.map((e) => [e.contract, e.value])).toEqual([["A", 4], ["B", 2]]);
+    expect(r[1]!.inputs).toEqual({ a: { from: "result", contract: "A" } });
+  });
+  it.each([
+    ["輪", [{ ...A, sources: { p: { from: "result", contract: "B" }, q: A.sources.q } }, B], { "D-q": "x" }, /輪/],
+    ["無い契約", [B], {}, /契約 A が無い/],
+    ["無いデータ", [A, B], { "D-p": "ab" }, /D-q が無い/],
+    ["同じ id", [A, A], { "D-p": "a", "D-q": "b" }, /同じ id/],
+  ])("%s は止める", (_n, items, data, msg) => {
+    expect(() => contract.evaluateAll(toy, items as contract.Linked[], data)).toThrow(msg);
+  });
+  it("1 つずつの evaluate に前の結果を渡すと止める（つなぎは evaluateAll だけ）", () => {
+    expect(() => contract.evaluate(toy, B.contract, { a: "x" }, B.sources)).toThrow(/evaluateAll/);
   });
 });
