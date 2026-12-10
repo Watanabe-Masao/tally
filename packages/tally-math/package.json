@@ -1,0 +1,15 @@
+{
+  "name": "@tally/tally-math",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tally の数学の芯（Core・Present）：意味を持たない式の正しい計算と数の見せ方。中身の四則は fraction.js に任せる",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "fraction.js": "^5.3.4"
+  },
+  "private": true,
+  "license": "MIT"
+}

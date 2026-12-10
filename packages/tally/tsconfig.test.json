@@ -1,0 +1,6 @@
+// Tally の形の試験（test/）は node のファイルを読むので node の型を入れる。本体（src）は tsconfig.json（node も DOM も入れない）。
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src", "test"]
+}

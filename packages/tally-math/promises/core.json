@@ -1,0 +1,768 @@
+{
+ "note": "Tally の数学の芯が約束すること（約束の一覧）。中身の文を変えたら version を上げる。fingerprint は packages/tally-math/test/promises.test.ts が約束の文から作り直して確かめる",
+ "core": "tally-math",
+ "version": "0.1.0",
+ "promises": [
+  {
+   "id": "core.plus",
+   "version": 1,
+   "role": "計算",
+   "definition": "足し算 a＋b＋…（10 進で書いたとおりの値を、有理数で誤差なく）",
+   "domain": "制限なし",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "0db285d98192f5a8"
+  },
+  {
+   "id": "core.minus",
+   "version": 1,
+   "role": "計算",
+   "definition": "引き算 a−b",
+   "domain": "制限なし",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "c48dfdaa3b1a8dd6"
+  },
+  {
+   "id": "core.times",
+   "version": 1,
+   "role": "計算",
+   "definition": "掛け算 a×b×…",
+   "domain": "制限なし",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "0698fec52c9df750"
+  },
+  {
+   "id": "core.over",
+   "version": 1,
+   "role": "計算",
+   "definition": "割り算 a÷b（b＝0 は止める）",
+   "domain": "0 で割ると止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "95eb861d8b116e5d"
+  },
+  {
+   "id": "core.sum",
+   "version": 1,
+   "role": "計算",
+   "definition": "合計 Σx",
+   "domain": "制限なし",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "fe3077d588b28300"
+  },
+  {
+   "id": "core.mean",
+   "version": 1,
+   "role": "計算",
+   "definition": "平均 x̄＝Σx÷n",
+   "convention": "算術平均：合計÷個数（重み・刈り込みなし）",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "31e92d01580d6180"
+  },
+  {
+   "id": "core.weightedMean",
+   "version": 1,
+   "role": "計算",
+   "definition": "重み付き平均 Σwx÷Σw（重みは 0 以上・合計は正）",
+   "domain": "重みは 0 以上・合計は正。外れたら止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "797597da8ead49c7"
+  },
+  {
+   "id": "core.median",
+   "version": 1,
+   "role": "計算",
+   "definition": "中央値（奇数個は真ん中、偶数個は真ん中 2 つの平均）",
+   "convention": "奇数個は真ん中、偶数個は真ん中 2 つの平均",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "46af403476b46a8e"
+  },
+  {
+   "id": "core.quartiles",
+   "version": 1,
+   "role": "計算",
+   "definition": "四分位数（小さい順に並べて半分ずつの中央値。奇数個の真ん中はどちらにも入れない）",
+   "convention": "半分ずつの中央値（小さい順に並べ、奇数個の真ん中はどちらの半分にも入れない）",
+   "domain": "2 個以上",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "a9d07ff5fa261e54"
+  },
+  {
+   "id": "core.quantile",
+   "version": 1,
+   "role": "計算",
+   "definition": "p 分位点（1＋p(n−1) 番目を前後の値で直線に補間。0≦p≦1）",
+   "convention": "1＋p(n−1) 番目の直線補間（R の type 7）",
+   "domain": "1 個以上・0≦p≦1",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "3584536f3d5aca6b"
+  },
+  {
+   "id": "core.modes",
+   "version": 1,
+   "role": "計算",
+   "definition": "最頻値（並ぶときは全部を小さい順に）",
+   "convention": "いちばん多く出る値を全部、小さい順に",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "58a7076183b52853"
+  },
+  {
+   "id": "core.range",
+   "version": 1,
+   "role": "計算",
+   "definition": "範囲（最大−最小）",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "cf7c872dd7d07c73"
+  },
+  {
+   "id": "core.sumSq",
+   "version": 1,
+   "role": "計算",
+   "definition": "偏差平方和 Σ(x−x̄)²",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "54b0002bd1b82578"
+  },
+  {
+   "id": "core.dataVar",
+   "version": 1,
+   "role": "計算",
+   "definition": "データの分散（偏差平方和÷n）",
+   "convention": "偏差平方和を n で割る",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "5d0415bde7a9bbcf"
+  },
+  {
+   "id": "core.unbiasedVar",
+   "version": 1,
+   "role": "計算",
+   "definition": "不偏分散（偏差平方和÷(n−1)。n≧2）",
+   "convention": "偏差平方和を n−1 で割る",
+   "domain": "2 個以上",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "98075f8efb39b2be"
+  },
+  {
+   "id": "core.dataSd",
+   "version": 1,
+   "role": "計算",
+   "definition": "データの標準偏差（データの分散の平方根。有理数の平方根のまま持つ）",
+   "convention": "データの分散（n で割る）の平方根",
+   "domain": "空のデータは止める",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "776944a8d37d1ae1"
+  },
+  {
+   "id": "core.sampleSd",
+   "version": 1,
+   "role": "計算",
+   "definition": "不偏分散の平方根 s",
+   "convention": "不偏分散（n−1 で割る）の平方根",
+   "domain": "2 個以上",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "71040db3c913e5b9"
+  },
+  {
+   "id": "core.cv",
+   "version": 1,
+   "role": "計算",
+   "definition": "変動係数 s÷x̄（s は不偏分散の平方根。平均が正のときだけ）",
+   "convention": "不偏分散の平方根÷平均",
+   "domain": "2 個以上・平均が正（根で表すため。平均が 0 なら割れない）",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "f2dcc8e09bbf395a"
+  },
+  {
+   "id": "core.geometricMean",
+   "version": 1,
+   "role": "計算",
+   "definition": "幾何平均 (Πx)^(1/n)（値はすべて正）",
+   "domain": "空のデータと、正でない値を含むデータは止める",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "d1321bb76a6fd847"
+  },
+  {
+   "id": "core.harmonicMean",
+   "version": 1,
+   "role": "計算",
+   "definition": "調和平均 n÷Σ(1/x)（値はすべて正）",
+   "domain": "空のデータと、正でない値を含むデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "26f4969014dbe624"
+  },
+  {
+   "id": "core.roundHalfUp",
+   "version": 1,
+   "role": "計算",
+   "definition": "四捨五入（ちょうど半分は 0 から遠い方。有理数・根のまま丸める）",
+   "convention": "四捨五入：ちょうど半分は 0 から遠い方（JIS Z 8401 規則 B）",
+   "domain": "桁は 0〜20 の整数",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "JIS Z 8401 規則 B",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "31f81e6067c9a448"
+  },
+  {
+   "id": "core.root",
+   "version": 1,
+   "role": "計算",
+   "definition": "有理数の n 乗根（ちょうど n 乗なら有理数に戻す）",
+   "domain": "負の数・次数 0 は止める",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "264c5354eefbbfc1"
+  },
+  {
+   "id": "core.sqrt",
+   "version": 1,
+   "role": "計算",
+   "definition": "有理数の平方根",
+   "domain": "負の数は止める",
+   "accuracy": "根は根のまま持ち、丸めは正確（桁は整数の n 乗根で決める）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "b8491ec3f74b7982"
+  },
+  {
+   "id": "core.q",
+   "version": 1,
+   "role": "道具",
+   "definition": "10 進の数を有理数にする（number は最短の 10 進表記で読む）",
+   "domain": "有限でない数・読めない文字列・形の崩れた有理数・指数が ±1000 を超える数・浮動小数の計算結果かもしれない number（有効数字 16 桁以上）は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "この芯の入力の決まり",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "5d0ec1929fdd63d5"
+  },
+  {
+   "id": "core.rational",
+   "version": 1,
+   "role": "道具",
+   "definition": "分子・分母から約分した有理数を作る",
+   "domain": "分母 0 は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "eeeef8aeb343c2db"
+  },
+  {
+   "id": "core.add",
+   "version": 1,
+   "role": "道具",
+   "definition": "有理数の足し算",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "573f9310df2a6c63"
+  },
+  {
+   "id": "core.sub",
+   "version": 1,
+   "role": "道具",
+   "definition": "有理数の引き算",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "663ddd41123e65dd"
+  },
+  {
+   "id": "core.mul",
+   "version": 1,
+   "role": "道具",
+   "definition": "有理数の掛け算",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "79be5765e127ac76"
+  },
+  {
+   "id": "core.div",
+   "version": 1,
+   "role": "道具",
+   "definition": "有理数の割り算",
+   "domain": "0 で割ると止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "260ac52b22a1a135"
+  },
+  {
+   "id": "core.pow",
+   "version": 1,
+   "role": "道具",
+   "definition": "整数の累乗（負なら逆数）",
+   "domain": "指数は整数。0 の負の累乗は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "c02058ce0da33e3a"
+  },
+  {
+   "id": "core.cmp",
+   "version": 1,
+   "role": "道具",
+   "definition": "大小（−1・0・1）",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "e7ae870ba460c7ee"
+  },
+  {
+   "id": "core.eq",
+   "version": 1,
+   "role": "道具",
+   "definition": "等しいか",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "9ad073d43fe28f8e"
+  },
+  {
+   "id": "core.sign",
+   "version": 1,
+   "role": "道具",
+   "definition": "符号",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "2e5cf3615108c714"
+  },
+  {
+   "id": "core.toFraction",
+   "version": 1,
+   "role": "道具",
+   "definition": "\"分子/分母\" の文字列（見本と照らす・記録に残す）",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "この芯の記録の決まり",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "90b82dff6eeeb3ab"
+  },
+  {
+   "id": "core.toNumber",
+   "version": 1,
+   "role": "道具",
+   "definition": "画面・図に渡す浮動小数（表示の丸めには使わない）",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）。number で表せない大きさ（約 1.8×10^308 以上）は止める",
+   "accuracy": "浮動小数（画面・図に渡す近い値。表示の丸めには使わない）",
+   "citations": [
+    {
+     "source": "この芯の出力の決まり",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "27509bcd9949b4e8"
+  },
+  {
+   "id": "core.exact",
+   "version": 1,
+   "role": "道具",
+   "definition": "有理数を Real にする",
+   "domain": "q か rational で作った値だけ（手で作った値は止める）",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "この芯の型",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "4c41f5f0aa70c4dc"
+  },
+  {
+   "id": "core.iroot",
+   "version": 1,
+   "role": "道具",
+   "definition": "整数の n 乗根の切り捨て",
+   "domain": "負の数・1 以上の整数でない次数は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "96d0782ffdb9929f"
+  },
+  {
+   "id": "core.truncateAt",
+   "version": 1,
+   "role": "道具",
+   "definition": "10^-d 単位の切り捨てと端数の有無（丸めの土台）",
+   "domain": "桁は 0 以上の整数・負の数の根は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "この芯の丸めの決まり",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "da511f0012a079c0"
+  },
+  {
+   "id": "core.realToNumber",
+   "version": 1,
+   "role": "道具",
+   "definition": "Real を画面・図に渡す浮動小数にする",
+   "domain": "q か rational で作った値だけ。number で表せない大きさは止める",
+   "accuracy": "浮動小数（画面・図に渡す近い値。表示の丸めには使わない）",
+   "citations": [
+    {
+     "source": "この芯の出力の決まり",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "706d079497e9f3dc"
+  },
+  {
+   "id": "core.compareToRational",
+   "version": 1,
+   "role": "道具",
+   "definition": "Real と有理数の大小",
+   "domain": "q か rational で作った値だけ。近い値の区間が比べる数をまたぐときは決められないので止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "算数の定義",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "0523c3be79167cde"
+  },
+  {
+   "id": "present.fixed",
+   "version": 1,
+   "role": "見せ方",
+   "definition": "小数第 d 位までの書き方（末尾の 0 を残す・−0 を書かない。四捨五入は calc.roundHalfUp）",
+   "domain": "桁は 0〜20 の整数",
+   "accuracy": "値は作らない（丸めは calc.roundHalfUp）",
+   "citations": [
+    {
+     "source": "渡辺さんの好み：並べた数は末尾の 0 も含め桁をそろえる",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "e0c779b277c9f071"
+  },
+  {
+   "id": "present.number",
+   "version": 1,
+   "role": "見せ方",
+   "definition": "表示の文字列（丸めで値が変わったときだけ印を付ける）",
+   "domain": "桁は 0〜20 の整数",
+   "accuracy": "値は作らない（丸めは calc.roundHalfUp）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "9bbe41843812d615"
+  },
+  {
+   "id": "core.made",
+   "version": 1,
+   "role": "道具",
+   "definition": "q か rational で作った有理数か（約分済み・分母が正）を確かめ、そうでなければ止める",
+   "domain": "q か rational で作った値だけ。ほかは止める",
+   "accuracy": "ちょうど",
+   "citations": [
+    {
+     "source": "Tally の値の約束",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "3a1b7376b0282cb3"
+  },
+  {
+   "id": "core.approx",
+   "version": 1,
+   "role": "道具",
+   "definition": "近い値（真の値が下の端と上の端の間にある区間）を作る",
+   "domain": "下の端 ≦ 上の端。逆なら止める",
+   "accuracy": "ちょうど",
+   "citations": [
+    {
+     "source": "Tally の値の約束",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "8f00d77042a4b885"
+  },
+  {
+   "id": "core.count",
+   "version": 1,
+   "role": "計算",
+   "definition": "個数 n（並びの長さ）",
+   "domain": "制限なし（データは並び）",
+   "accuracy": "ちょうど（整数）",
+   "fingerprint": "8ccaa0c894fef208"
+  },
+  {
+   "id": "core.max",
+   "version": 1,
+   "role": "計算",
+   "definition": "最大",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "fingerprint": "482e9da56e131e3b"
+  },
+  {
+   "id": "core.min",
+   "version": 1,
+   "role": "計算",
+   "definition": "最小",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "fingerprint": "c0bf0182f5abe6eb"
+  },
+  {
+   "id": "core.absolute",
+   "version": 1,
+   "role": "計算",
+   "definition": "絶対値 |x|",
+   "domain": "入口の決まり（q）のとおり",
+   "accuracy": "ちょうど（有理数）",
+   "fingerprint": "0964df13dc5ea640"
+  },
+  {
+   "id": "core.floor",
+   "version": 1,
+   "role": "計算",
+   "definition": "切り捨て ⌊x⌋：x 以下の最大の整数",
+   "domain": "入口の決まり（q）のとおり",
+   "accuracy": "ちょうど（整数）",
+   "fingerprint": "61a8371b42e19bda"
+  },
+  {
+   "id": "core.ceil",
+   "version": 1,
+   "role": "計算",
+   "definition": "切り上げ ⌈x⌉：x 以上の最小の整数",
+   "domain": "入口の決まり（q）のとおり",
+   "accuracy": "ちょうど（整数）",
+   "fingerprint": "34c853a1d550ad36"
+  },
+  {
+   "id": "core.floorDiv",
+   "version": 1,
+   "role": "計算",
+   "definition": "整数の商 ⌊a÷b⌋（負の無限大の向き）",
+   "domain": "b＝0 は止める",
+   "accuracy": "ちょうど（整数）",
+   "fingerprint": "d643da0d5a987ec8"
+  },
+  {
+   "id": "core.mod",
+   "version": 1,
+   "role": "計算",
+   "definition": "余り a − b·⌊a÷b⌋（符号は b と同じ）",
+   "domain": "b＝0 は止める",
+   "accuracy": "ちょうど（有理数）",
+   "fingerprint": "8d54323395b85f25"
+  },
+  {
+   "id": "core.mulV",
+   "version": 1,
+   "role": "計算",
+   "definition": "値どうしの掛け算（ちょうど×ちょうど、根×ちょうど、同じ次数の根どうし）。符号つきの根は掛け算で閉じる",
+   "domain": "次数の違う根・近い値は止める（まだ）",
+   "accuracy": "ちょうど（根の形のまま）",
+   "fingerprint": "baac76175640dbc8"
+  },
+  {
+   "id": "core.divV",
+   "version": 1,
+   "role": "計算",
+   "definition": "値どうしの割り算（掛け算に逆数を掛ける形）",
+   "domain": "0 で割るのは止める。次数の違う根・近い値は止める（まだ）",
+   "accuracy": "ちょうど（根の形のまま）",
+   "fingerprint": "93971334a5d56b5c"
+  }
+ ]
+}

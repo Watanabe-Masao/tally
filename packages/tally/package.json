@@ -1,0 +1,12 @@
+{
+  "name": "@tally/tally",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tally の骨格（分野を問わない）：契約の型と評価の仕組み・台帳・約束と証明の一覧・公開の関所・版と変更の記録。芯（数学など）を知らない",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "private": true,
+  "license": "MIT"
+}

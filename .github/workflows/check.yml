@@ -1,0 +1,30 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tally:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+  # Tally の外の確かめ（Assure の main）を、この変更で作り直した束に当てる。落ちる変更はマージしない
+  assure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tally }
+      - uses: actions/checkout@v4
+        with: { repository: Watanabe-Masao/assure, path: assure }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run bundle
+        working-directory: tally
+      - run: npm ci && node scripts/sync-tally.mjs --from ../tally && npm run check
+        working-directory: assure
