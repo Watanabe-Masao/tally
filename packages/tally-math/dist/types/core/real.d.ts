@@ -48,3 +48,12 @@ export { q };
 export declare function mulV(a: Value, b: Value): Value;
 /** 値どうしの割り算（0 で割るのは止める）。 */
 export declare function divV(a: Value, b: Value): Value;
+/** 値を、真の値を含む区間 [lo, hi] にする（ちょうどの数は幅 0）。 */
+export declare function toInterval(x: Value): {
+    lo: Rational;
+    hi: Rational;
+};
+/** 値どうしの足し算（根が混ざれば近い値） */
+export declare function addV(a: Value, b: Value): Value;
+/** 値どうしの引き算（根が混ざれば近い値） */
+export declare function subV(a: Value, b: Value): Value;

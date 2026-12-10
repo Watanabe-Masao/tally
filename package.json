@@ -3,13 +3,17 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "workspaces": ["packages/tally", "packages/tally-math"],
+  "workspaces": [
+    "packages/tally",
+    "packages/tally-math"
+  ],
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
     "check": "tsc -p packages/tally && tsc -p packages/tally/tsconfig.test.json && tsc -p packages/tally-math && tsc -p packages/tally-math/tsconfig.test.json && vitest run && node scripts/bundle.mjs --check"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "fast-check": "4.10.2",
     "rolldown": "1.2.16",
     "typescript": "5.9.3",
     "vitest": "5.1.2"

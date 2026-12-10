@@ -6,7 +6,7 @@
 // 契約を評価するときに確かめる（渡辺さん 2026-12-10「意味は教材側に置く。意味の台帳はその教材で使う計算式の契約」）。
 // 割合・百分率・増減率・指数は、エンジンでは割り算・掛け算・引き算で、意味の付いた関数を持たない。
 
-import { add, cmp, div, mul, ONE, pow, q, rational, sub, ZERO, type Rational } from "./rational";
+import { add, cmp, div, mul, ONE, pow, q, rational, sub, toFraction, ZERO, type Rational } from "./rational";
 import { root, sqrt, type Value } from "./real";
 
 type In = number | string | Rational;
@@ -206,3 +206,87 @@ export function ceil(x: In): Rational {
 export const floorDiv = (a: In, b: In): Rational => floor(div(q(a), q(b)));
 /** 余り a − b·⌊a÷b⌋（b＝0 は止める。符号は b と同じ。Python の % と同じ） */
 export const mod = (a: In, b: In): Rational => sub(q(a), mul(q(b), floorDiv(a, b)));
+
+// 並びの基本（2026-12-11。教科書の動く図の 9 つのモードで要るもの：積・各要素への足し算と割り算・累積和・何番目か・階級の数え・度数からの中央の位置）。
+// どれもちょうど（有理数）で、意味を持たない（何の並びかは使う側が決める）。
+/** 積 Πx（空の積は 1） */
+export function product(xs: readonly In[]): Rational {
+  return all(xs).reduce(mul, ONE);
+}
+/** 各要素に k を足した並び */
+export function addEach(xs: readonly In[], k: In): Rational[] {
+  const kk = q(k);
+  return all(xs).map((x) => add(x, kk));
+}
+/** 各要素を k で割った並び（k＝0 は止める） */
+export function divEach(xs: readonly In[], k: In): Rational[] {
+  const kk = q(k);
+  return all(xs).map((x) => div(x, kk));
+}
+/** 累積和（前から足していった並び） */
+export function cumsum(xs: readonly In[]): Rational[] {
+  let s = ZERO;
+  return all(xs).map((x) => (s = add(s, x)));
+}
+/** i 番目（0 から数える。範囲の外は止める） */
+export function at(xs: readonly In[], i: In): Rational {
+  const v = all(xs);
+  const k = q(i);
+  if (k.d !== 1n || k.n < 0n || k.n >= BigInt(v.length)) throw new RangeError(`何番目かは 0 以上 ${v.length - 1} 以下の整数：${toFraction(k)}`);
+  return v[Number(k.n)]!;
+}
+/**
+ * 階級に分けて数える（左を含み右を含まない：lo＋k·w 以上 lo＋(k＋1)·w 未満）。階級は lo から、いちばん大きい値を含む階級まで作る。
+ * w は正。lo より小さい値があれば止める（数えられない値を黙って落とさない）。
+ */
+export function countBinsLeftClosed(xs: readonly In[], lo: In, w: In): Rational[] {
+  need(xs, 1, "階級の度数");
+  const v = all(xs);
+  const l = q(lo), ww = q(w);
+  if (ww.n <= 0n) throw new RangeError("階級の幅は正");
+  if (v.some((x) => cmp(x, l) < 0)) throw new RangeError("最初の階級の下の端より小さい値がある");
+  const k = (x: Rational) => Number(floor(div(sub(x, l), ww)).n);
+  const n = k(sorted(v)[v.length - 1]!) + 1;
+  const out = Array.from({ length: n }, () => 0n);
+  for (const x of v) out[k(x)]! += 1n;
+  return out.map((c) => rational(c));
+}
+/**
+ * 度数の並びから、中央の位置（(n＋1)÷2 番目の切り捨てと切り上げ）が入る段階の番号（0 から）を 2 つ返す。
+ * 2 つが同じなら中央はその段階、違えば 2 つの段階の間。度数は 0 以上の整数で、合計は正。
+ */
+export function countsMedianPositions(counts: readonly In[]): [Rational, Rational] {
+  const c = all(counts);
+  if (c.some((x) => x.d !== 1n || x.n < 0n)) throw new RangeError("度数は 0 以上の整数");
+  const n = c.reduce((s, x) => s + x.n, 0n);
+  if (n === 0n) throw new RangeError("度数の合計が 0");
+  const pos = (r: bigint) => {
+    let cum = 0n;
+    for (let i = 0; i < c.length; i++) {
+      cum += c[i]!.n;
+      if (cum >= r) return rational(BigInt(i));
+    }
+    throw new RangeError("届かない");
+  };
+  return [pos((n + 1n) / 2n), pos((n + 2n) / 2n)];
+}
+/**
+ * 最頻値（どの値も 1 回ずつなら「無し」として空の並びを返す。並ぶときは全部を小さい順に）。
+ * modes（全部が 1 回ずつなら全部を返す）とは、全部が 1 回ずつのときの決め方だけが違う。教科書の代表値のラボはこちら。
+ */
+export function modesRepeated(xs: readonly In[]): Rational[] {
+  const v = all(xs);
+  const m = modes(v);
+  // 最頻値の度数が 1（どの値も 1 回ずつ）なら無し。値が 1 つだけのときも 1 回ずつなので無し
+  const top = v.filter((x) => cmp(x, m[0]!) === 0).length;
+  return top < 2 ? [] : m;
+}
+/** 刈り込み平均：小さい順に並べ、両端から ⌊n·p⌋ 個ずつ除いた残りの平均（0≦p＜1/2） */
+export function trimmedMean(xs: readonly In[], p: In): Rational {
+  need(xs, 1, "刈り込み平均");
+  const pp = q(p);
+  if (cmp(pp, ZERO) < 0 || cmp(mul(pp, rational(2n)), ONE) >= 0) throw new RangeError("刈り込みの割合 p は 0 以上 1/2 未満");
+  const s = sorted(all(xs));
+  const k = Number(floor(mul(rational(BigInt(s.length)), pp)).n);
+  return mean(s.slice(k, s.length - k));
+}

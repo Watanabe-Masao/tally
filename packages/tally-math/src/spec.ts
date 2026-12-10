@@ -53,6 +53,12 @@ const data = (promise: string, name: string, f: (xs: Rational[]) => Rational | V
   },
 });
 
+/** 並びとちょうどの数 1 つを取り、並びを返す演算。 */
+const listOut = (promise: string, name: string, f: (xs: Rational[], k: Rational) => Rational[]): Op => ({
+  promise,
+  apply: (a) => (arity(a, 2, name), f(list(a[0]!, name), q1(a[1]!, name)).map(E)),
+});
+
 /** 大小：片方がちょうどの数なら、もう片方は根・近い値でもよい（近い値が境目をまたげば芯が止める）。 */
 const compare = (name: string, f: (c: number) => boolean): Op => ({
   promise: "core.compareToRational",
@@ -73,8 +79,8 @@ const QUANTITY: Readonly<Record<string, contract.QuantityRule>> = {"add": "same"
 
 const BASE: Readonly<Record<string, Op>> = {
   // 四則（根は掛け算・割り算で閉じる。足し算・引き算はちょうどの数だけ）
-  add: two("core.plus", "add", (a, b) => core.plus(a, b)),
-  sub: two("core.minus", "sub", core.minus),
+  add: { promise: "core.addV", apply: (a) => (arity(a, 2, "add"), core.addV(value(a[0]!, "add"), value(a[1]!, "add"))) },
+  sub: { promise: "core.subV", apply: (a) => (arity(a, 2, "sub"), core.subV(value(a[0]!, "sub"), value(a[1]!, "sub"))) },
   mul: { promise: "core.mulV", apply: (a) => (arity(a, 2, "mul"), core.mulV(value(a[0]!, "mul"), value(a[1]!, "mul"))) },
   div: { promise: "core.divV", apply: (a) => (arity(a, 2, "div"), core.divV(value(a[0]!, "div"), value(a[1]!, "div"))) },
   neg: { promise: "core.mulV", apply: (a) => (arity(a, 1, "neg"), core.mulV(core.exact(core.q(-1)), value(a[0]!, "neg"))) },
@@ -116,6 +122,28 @@ const BASE: Readonly<Record<string, Op>> = {
     promise: "core.weightedMean",
     apply: (a) => (arity(a, 2, "weightedMean"), E(core.weightedMean(list(a[0]!, "weightedMean"), list(a[1]!, "weightedMean の重み")))),
   },
+  // 並びの基本と、教科書の動く図のための関数（2026-12-11）
+  product: data("core.product", "product", core.product),
+  addEach: listOut("core.addEach", "addEach", (xs, k) => core.addEach(xs, k)),
+  divEach: listOut("core.divEach", "divEach", (xs, k) => core.divEach(xs, k)),
+  cumsum: { promise: "core.cumsum", apply: (a) => (arity(a, 1, "cumsum"), core.cumsum(list(a[0]!, "cumsum")).map(E)) },
+  at: { promise: "core.at", apply: (a) => (arity(a, 2, "at"), E(core.at(list(a[0]!, "at"), q1(a[1]!, "at の番号")))) },
+  countBins: {
+    promise: "core.countBinsLeftClosed",
+    apply: (a) => (arity(a, 3, "countBins"), core.countBinsLeftClosed(list(a[0]!, "countBins"), q1(a[1]!, "countBins の下の端"), q1(a[2]!, "countBins の幅")).map(E)),
+  },
+  countsMedian: { promise: "core.countsMedianPositions", apply: (a) => (arity(a, 1, "countsMedian"), core.countsMedianPositions(list(a[0]!, "countsMedian")).map(E)) },
+  modes: { promise: "core.modes", apply: (a) => (arity(a, 1, "modes"), core.modes(list(a[0]!, "modes")).map(E)) },
+  modesRepeated: { promise: "core.modesRepeated", apply: (a) => (arity(a, 1, "modesRepeated"), core.modesRepeated(list(a[0]!, "modesRepeated")).map(E)) },
+  quartiles: {
+    promise: "core.quartiles",
+    apply: (a) => {
+      arity(a, 1, "quartiles");
+      const r = core.quartiles(list(a[0]!, "quartiles"));
+      return [r.q1, r.q2, r.q3].map(E);
+    },
+  },
+  trimmedMean: { promise: "core.trimmedMean", apply: (a) => (arity(a, 2, "trimmedMean"), E(core.trimmedMean(list(a[0]!, "trimmedMean"), q1(a[1]!, "trimmedMean の割合")))) },
   // 大小（場合分けの if に使う。真は 1・偽は 0 のちょうどの数）
   eq: compare("eq", (c) => c === 0),
   ne: compare("ne", (c) => c !== 0),
