@@ -4,6 +4,7 @@ export type Datum = Value | readonly Value[];
 type Op = {
     readonly promise: string;
     readonly apply: (args: readonly Datum[]) => Datum;
+    readonly quantity?: contract.QuantityRule;
 } | null;
 export declare const OPS: Readonly<Record<string, Op>>;
 export declare const CORE_ID = "tally-math";

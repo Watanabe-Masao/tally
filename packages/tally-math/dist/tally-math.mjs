@@ -1320,7 +1320,44 @@ const compare = (name, f) => ({
 		return E(q(f(c) ? 1 : 0));
 	}
 });
-const OPS = {
+/** 演算が量をどう変えるか（骨格の量の確かめが使う）。無い演算（pow・floorDiv・mod）の結果は「分からない」。
+* 率の合計・平均は止める（meanOf・sumOf）。重み付き平均・幾何平均は率にも使えるので止めない。 */
+const QUANTITY = {
+	"add": "same",
+	"sub": "same",
+	"mul": "mul",
+	"div": "div",
+	"neg": "keep",
+	"sqrt": "sqrt",
+	"abs": "keep",
+	"floor": "keep",
+	"ceil": "keep",
+	"round": "keep",
+	"sum": "sumOf",
+	"count": "pure",
+	"mean": "meanOf",
+	"median": "keep",
+	"max": "keep",
+	"min": "keep",
+	"range": "keep",
+	"sumSq": "varOf",
+	"dataVar": "varOf",
+	"unbiasedVar": "varOf",
+	"dataSd": "keep",
+	"sampleSd": "keep",
+	"cv": "pure",
+	"geometricMean": "keep",
+	"harmonicMean": "keep",
+	"quantile": "keep",
+	"weightedMean": "keep",
+	"eq": "compare",
+	"ne": "compare",
+	"lt": "compare",
+	"le": "compare",
+	"gt": "compare",
+	"ge": "compare"
+};
+const BASE = {
 	add: two("core.plus", "add", (a, b) => plus(a, b)),
 	sub: two("core.minus", "sub", minus),
 	mul: {
@@ -1385,6 +1422,10 @@ const OPS = {
 	int: null,
 	fn: null
 };
+const OPS = Object.fromEntries(Object.entries(BASE).map(([k, op]) => [k, op && QUANTITY[k] ? {
+	...op,
+	quantity: QUANTITY[k]
+} : op]));
 const CORE_ID = "tally-math";
 const CORE_VERSION = "0.1.0";
 /** 数を書いた文字を、浮動小数を経ずに芯の値にする（並びは要素ごと）。 */

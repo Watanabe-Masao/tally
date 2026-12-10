@@ -8,7 +8,7 @@ import type { Rational } from "./core/rational";
 import type { Value } from "./core/real";
 
 export type Datum = Value | readonly Value[];
-type Op = { readonly promise: string; readonly apply: (args: readonly Datum[]) => Datum } | null;
+type Op = { readonly promise: string; readonly apply: (args: readonly Datum[]) => Datum; readonly quantity?: contract.QuantityRule } | null;
 
 const isList = (x: Datum): x is readonly Value[] => Array.isArray(x);
 function arity(args: readonly Datum[], n: number, name: string) {
@@ -67,7 +67,11 @@ const compare = (name: string, f: (c: number) => boolean): Op => ({
   },
 });
 
-export const OPS: Readonly<Record<string, Op>> = {
+/** 演算が量をどう変えるか（骨格の量の確かめが使う）。無い演算（pow・floorDiv・mod）の結果は「分からない」。
+ * 率の合計・平均は止める（meanOf・sumOf）。重み付き平均・幾何平均は率にも使えるので止めない。 */
+const QUANTITY: Readonly<Record<string, contract.QuantityRule>> = {"add": "same", "sub": "same", "mul": "mul", "div": "div", "neg": "keep", "sqrt": "sqrt", "abs": "keep", "floor": "keep", "ceil": "keep", "round": "keep", "sum": "sumOf", "count": "pure", "mean": "meanOf", "median": "keep", "max": "keep", "min": "keep", "range": "keep", "sumSq": "varOf", "dataVar": "varOf", "unbiasedVar": "varOf", "dataSd": "keep", "sampleSd": "keep", "cv": "pure", "geometricMean": "keep", "harmonicMean": "keep", "quantile": "keep", "weightedMean": "keep", "eq": "compare", "ne": "compare", "lt": "compare", "le": "compare", "gt": "compare", "ge": "compare"};
+
+const BASE: Readonly<Record<string, Op>> = {
   // 四則（根は掛け算・割り算で閉じる。足し算・引き算はちょうどの数だけ）
   add: two("core.plus", "add", (a, b) => core.plus(a, b)),
   sub: two("core.minus", "sub", core.minus),
@@ -124,6 +128,10 @@ export const OPS: Readonly<Record<string, Op>> = {
   int: null,
   fn: null,
 };
+
+export const OPS: Readonly<Record<string, Op>> = Object.fromEntries(
+  Object.entries(BASE).map(([k, op]) => [k, op && QUANTITY[k] ? { ...op, quantity: QUANTITY[k] } : op]),
+);
 
 export const CORE_ID = "tally-math";
 export const CORE_VERSION = "0.1.0";
