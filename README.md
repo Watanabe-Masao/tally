@@ -1,18 +1,18 @@
 # Tally
 
-意味を持たない式を正しく計算し、数を見せる形に整えるエンジン。設計の段の途中（0.1.0）。
+意味を持たない関数を、入力と出力に責任を持って計算するエンジン。設計の段の途中（0.1.0）。
 
 - 設計と決まりの正本：[docs/design.md](docs/design.md)
-- 確かめる側は別のリポジトリ [assure](https://github.com/Watanabe-Masao/assure)。Tally は Assure を知らない。
+- アプリは Tally に直接触れず、中間の層 [assure](https://github.com/Watanabe-Masao/assure) を通して使う（全体の図は assure の docs/design.md）。Tally は Assure を知らない。
 
-## 中身
+## 層
 
-| 包み | 役割 |
+| 層 | 役割 |
 | --- | --- |
-| `packages/tally` | 骨格（分野を問わない）。契約・台帳・約束の型 |
-| `packages/tally-math` | 数学の芯。Core（計算）・Present（見せ方）・約束の一覧 |
+| 純粋関数 | 起点。関数 1 つずつが入力と出力に責任を持つ |
+| 複合関数 | 純粋関数の組み合わせ。意味を持たないので使い回せる |
 
-使う側は `packages/*/dist/*.mjs`（と `.d.mts`）を、版と sha256 を固定して取り込む。
+今の包み（`packages/tally`・`packages/tally-math`）は、この 2 層に分け直す前の形。違いは docs/design.md の「今の実装との違い」。
 
 ## 確かめる
 
