@@ -1,10 +1,11 @@
 // Tally Contract：使う側が書いた契約を、芯の対応表を通して評価する仕組み（骨格。分野を問わない。設計の段 3）。
 // 芯へ入る道はここだけ：木の演算は芯の対応表（CoreSpec.ops）にあるものしか通さない。通った約束を順に via に残す（台帳と影響の追跡の鎖）。
-// 評価の前に止めるもの（契約の誤り。値を出す前に分かる）：主張の契約・記号の約束の無い記号・使われない記号・値や出どころの無い記号・範囲の外の値。
+// 評価の前に止めるもの（契約の誤り。値を出す前に分かる）：主張の契約・記号の約束の無い記号・使われない記号・値や出どころの無い記号・
+// 要件・仮定を外れた記号の値（目安を外れた値は止めずに notices に知らせる。結果の値の条件も同じ）。
 // 評価の途中で止めるもの：対応表に無い演算・まだ芯に無い演算（null）・芯が止めた計算（定義域の外など。芯の理由をそのまま付ける）。
 // 契約のつなぎ（evaluateAll）：記号の出どころが「前の契約の結果」なら、その契約を先に評価して値を渡す。輪・無い契約は止める。
 export * from "./types";
-import type { CasesNode, Contract, CoreSpec, DataValue, Evaluated, Source, TreeNode } from "./types";
+import type { CasesNode, Condition, Contract, CoreSpec, DataValue, Evaluated, Notice, Source, TreeNode } from "./types";
 
 /** 契約の誤り・評価できない理由。どの契約のどこで止まったかを付ける。 */
 export class ContractError extends Error {
@@ -58,11 +59,21 @@ function check(c: Contract): string[] {
 }
 
 /** 値のそろった記号で木を計算する。 */
-function run<V>(core: CoreSpec<V>, c: Contract, used: string[], env: Map<string, V>, sources: Readonly<Record<string, Source>>): Evaluated<V> {
-  for (const k of used) {
-    const d = c.symbols.find((s) => s.key === k)!.domain;
-    if (d && !core.inDomain(env.get(k)!, d)) throw new ContractError(c.id, `記号 ${k} の値が範囲の外`);
+const KIND = { requirement: "要件", assumption: "仮定", guide: "目安" } as const;
+
+/** 条件を当てる：要件・仮定を外れたら止め、目安を外れたら知らせに足す（範囲の無い条件は文だけ）。 */
+function apply<V>(core: CoreSpec<V>, c: Contract, conds: readonly Condition[] | undefined, v: V, symbol: string | undefined, notices: Notice[]) {
+  for (const k of conds ?? []) {
+    if (!k.range || core.inDomain(v, k.range)) continue;
+    const where = symbol === undefined ? "結果の値" : `記号 ${symbol} の値`;
+    if (k.kind === "guide") notices.push({ contract: c.id, ...(symbol === undefined ? {} : { symbol }), text: `${where}が目安「${k.text}」を外れた` });
+    else throw new ContractError(c.id, `${where}が${KIND[k.kind]}「${k.text}」を外れた`);
   }
+}
+
+function run<V>(core: CoreSpec<V>, c: Contract, used: string[], env: Map<string, V>, sources: Readonly<Record<string, Source>>): Evaluated<V> {
+  const notices: Notice[] = [];
+  for (const k of used) apply(core, c, c.symbols.find((s) => s.key === k)!.conditions, env.get(k)!, k, notices);
   const via: string[] = [];
   const ev = (n: TreeNode): V => {
     if ("num" in n) {
@@ -98,8 +109,9 @@ function run<V>(core: CoreSpec<V>, c: Contract, used: string[], env: Map<string,
     return v;
   };
   const value = ev(c.tree);
+  apply(core, c, c.conditions, value, undefined, notices);
   const inputs = Object.fromEntries(used.map((k) => [k, sources[k]!]));
-  return { contract: c.id, version: c.version, value, via, inputs };
+  return { contract: c.id, version: c.version, value, via, inputs, notices };
 }
 
 /** 契約を 1 つ評価する。values は記号 → データ（文字か文字の並び）、sources は記号 → 出どころ（ここではデータだけ）。 */

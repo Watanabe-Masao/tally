@@ -63,11 +63,27 @@ function check(c) {
 	return used;
 }
 /** 値のそろった記号で木を計算する。 */
-function run(core, c, used, env, sources) {
-	for (const k of used) {
-		const d = c.symbols.find((s) => s.key === k).domain;
-		if (d && !core.inDomain(env.get(k), d)) throw new ContractError(c.id, `記号 ${k} の値が範囲の外`);
+const KIND = {
+	requirement: "要件",
+	assumption: "仮定",
+	guide: "目安"
+};
+/** 条件を当てる：要件・仮定を外れたら止め、目安を外れたら知らせに足す（範囲の無い条件は文だけ）。 */
+function apply(core, c, conds, v, symbol, notices) {
+	for (const k of conds ?? []) {
+		if (!k.range || core.inDomain(v, k.range)) continue;
+		const where = symbol === void 0 ? "結果の値" : `記号 ${symbol} の値`;
+		if (k.kind === "guide") notices.push({
+			contract: c.id,
+			...symbol === void 0 ? {} : { symbol },
+			text: `${where}が目安「${k.text}」を外れた`
+		});
+		else throw new ContractError(c.id, `${where}が${KIND[k.kind]}「${k.text}」を外れた`);
 	}
+}
+function run(core, c, used, env, sources) {
+	const notices = [];
+	for (const k of used) apply(core, c, c.symbols.find((s) => s.key === k).conditions, env.get(k), k, notices);
 	const via = [];
 	const ev = (n) => {
 		if ("num" in n) {
@@ -103,13 +119,15 @@ function run(core, c, used, env, sources) {
 		return v;
 	};
 	const value = ev(c.tree);
+	apply(core, c, c.conditions, value, void 0, notices);
 	const inputs = Object.fromEntries(used.map((k) => [k, sources[k]]));
 	return {
 		contract: c.id,
 		version: c.version,
 		value,
 		via,
-		inputs
+		inputs,
+		notices
 	};
 }
 /** 契約を 1 つ評価する。values は記号 → データ（文字か文字の並び）、sources は記号 → 出どころ（ここではデータだけ）。 */

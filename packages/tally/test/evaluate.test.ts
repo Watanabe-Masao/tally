@@ -23,14 +23,14 @@ const toy: contract.CoreSpec<V> = {
   },
 };
 const calc = (tree: contract.TreeNode, symbols: contract.SymbolSpec[] = [{ key: "x", meaning: "名前" }]): contract.Contract => ({
-  id: "C-1", version: 1, kind: "calc", tree, symbols, citations: [],
+  id: "C-1", version: 1, kind: "calc", meaning: "おもちゃの量", tree, symbols, citations: [],
 });
 const src = { x: { from: "data", ref: "D-1" } } as const;
 
 describe("契約の評価", () => {
   it("対応表を通して計算し、通った約束を順に via に、記号の出どころを inputs に残す", () => {
     const r = contract.evaluate(toy, calc({ op: "half", args: [{ op: "add", args: [{ sym: "x" }, { num: "abcd" }] }] }), { x: "ab" }, src);
-    expect(r).toEqual({ contract: "C-1", version: 1, value: 3, via: ["toy.add", "toy.half"], inputs: src });
+    expect(r).toEqual({ contract: "C-1", version: 1, value: 3, via: ["toy.add", "toy.half"], inputs: src, notices: [] });
   });
   it.each([
     ["主張の契約", { ...calc({ sym: "x" }), kind: "claim" } as contract.Contract, { x: "a" }, src, /主張/],
@@ -38,7 +38,9 @@ describe("契約の評価", () => {
     ["使われない記号", calc({ num: "1" }), {}, {}, /使われていない/],
     ["値の無い記号", calc({ sym: "x" }), {}, src, /値が無い/],
     ["出どころの無い記号", calc({ sym: "x" }), { x: "a" }, {}, /出どころが無い/],
-    ["範囲の外", calc({ sym: "x" }, [{ key: "x", meaning: "名前", domain: { max: "2" } }]), { x: "abc" }, src, /範囲の外/],
+    ["要件を外れた値", calc({ sym: "x" }, [{ key: "x", meaning: "名前", conditions: [{ kind: "requirement", text: "2 字まで", range: { max: "2" } }] }]), { x: "abc" }, src, /記号 x の値が要件「2 字まで」を外れた/],
+    ["仮定を外れた値", calc({ sym: "x" }, [{ key: "x", meaning: "名前", conditions: [{ kind: "assumption", text: "1 字以上", range: { min: "1" } }] }]), { x: "" }, src, /仮定「1 字以上」/],
+    ["結果が要件を外れた", { ...calc({ sym: "x" }), conditions: [{ kind: "requirement", text: "3 字まで", range: { max: "3" } }] } as contract.Contract, { x: "abcd" }, src, /結果の値が要件/],
     ["対応表に無い演算", calc({ op: "mul", args: [{ sym: "x" }] }), { x: "a" }, src, /対応表に無い/],
     ["まだ芯に無い演算", calc({ op: "later", args: [{ sym: "x" }] }), { x: "a" }, src, /まだ芯/],
     ["芯が止めた計算（理由を付ける）", calc({ op: "half", args: [{ sym: "x" }] }), { x: "a" }, src, /toy\.half.*奇数/],
@@ -78,7 +80,7 @@ describe("場合分け", () => {
 // 想定する故障：順番を間違えて値が無いまま計算する／輪で止まらない（無限に回る）／無い契約・無いデータを黙って通す／出どころを inputs に残さない。
 describe("契約のつなぎ（evaluateAll）", () => {
   const c = (id: string, tree: contract.TreeNode, keys: string[]): contract.Contract => ({
-    id, version: 1, kind: "calc", tree, symbols: keys.map((key) => ({ key, meaning: key })), citations: [],
+    id, version: 1, kind: "calc", meaning: id, tree, symbols: keys.map((key) => ({ key, meaning: key })), citations: [],
   });
   const A = { contract: c("A", { op: "add", args: [{ sym: "p" }, { sym: "q" }] }, ["p", "q"]), sources: { p: { from: "data", ref: "D-p" }, q: { from: "data", ref: "D-q" } } } as const;
   const B = { contract: c("B", { op: "half", args: [{ sym: "a" }] }, ["a"]), sources: { a: { from: "result", contract: "A" } } } as const;
@@ -97,5 +99,24 @@ describe("契約のつなぎ（evaluateAll）", () => {
   });
   it("1 つずつの evaluate に前の結果を渡すと止める（つなぎは evaluateAll だけ）", () => {
     expect(() => contract.evaluate(toy, B.contract, { a: "x" }, B.sources)).toThrow(/evaluateAll/);
+  });
+});
+
+// 条件の種類：目安は止めずに知らせる（言葉の定義と状態・条件はセット。渡辺さん 2026-12-10）。
+// 想定する故障：目安を止める条件として扱う（ふつうでない日の値が消える）／知らせを落とす／範囲の無い条件（文だけ）で止める。
+describe("条件の種類", () => {
+  const guide = { kind: "guide", text: "ふつうは 3 字まで", range: { max: "3" } } as const;
+  it("記号の値が目安を外れても値は出し、知らせる", () => {
+    const r = contract.evaluate(toy, calc({ sym: "x" }, [{ key: "x", meaning: "名前", conditions: [guide] }]), { x: "abcd" }, src);
+    expect(r.value).toBe(4);
+    expect(r.notices).toEqual([{ contract: "C-1", symbol: "x", text: "記号 x の値が目安「ふつうは 3 字まで」を外れた" }]);
+  });
+  it("結果の値が目安を外れても値は出し、知らせる", () => {
+    const r = contract.evaluate(toy, { ...calc({ sym: "x" }), conditions: [guide] } as contract.Contract, { x: "abcd" }, src);
+    expect(r.notices).toEqual([{ contract: "C-1", text: "結果の値が目安「ふつうは 3 字まで」を外れた" }]);
+  });
+  it("範囲の無い条件（文だけ）では止めない", () => {
+    const only = { kind: "requirement", text: "店が決める量" } as const;
+    expect(contract.evaluate(toy, calc({ sym: "x" }, [{ key: "x", meaning: "名前", conditions: [only] }]), { x: "ab" }, src).notices).toEqual([]);
   });
 });

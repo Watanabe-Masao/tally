@@ -134,7 +134,7 @@ function fromData(d: string | readonly string[]): Datum {
   if (typeof d !== "string") throw new RangeError("データは数を書いた文字か、その並び");
   return core.exact(core.q(d));
 }
-function inDomain(v: Datum, d: { min?: string; max?: string; minOpen?: boolean; maxOpen?: boolean }): boolean {
+function inDomain(v: Datum, d: contract.Range): boolean {
   const ok = (x: Value) => {
     const lo = d.min === undefined ? 1 : core.compareToRational(x, core.q(d.min));
     const hi = d.max === undefined ? -1 : core.compareToRational(x, core.q(d.max));
