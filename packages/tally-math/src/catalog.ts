@@ -52,6 +52,9 @@ export const CATALOG: readonly Entry[] = [
   P("P-AT", "at", ["xs", "i"], "並びの i 番目（0 から）"),
   P("P-ADD-EACH", "addEach", ["xs", "k"], "各要素に k を足した並び"),
   P("P-DIV-EACH", "divEach", ["xs", "k"], "各要素を k で割った並び"),
+  P("P-MUL-EACH", "mulEach", ["xs", "k"], "各要素に k を掛けた並び"),
+  P("P-COUNT-IN-RANGE-LEFT-CLOSED", "countInRange", ["xs", "a", "b"], "a 以上 b 未満の個数"),
+  P("P-COUNT-BELOW", "countBelow", ["xs", "b"], "b 未満の個数"),
   P("P-CUMSUM", "cumsum", ["xs"], "累積和の並び"),
   P("P-COUNT-BINS-LEFT-CLOSED", "countBins", ["xs", "lo", "w"], "lo＋k·w 以上 lo＋(k＋1)·w 未満に入る個数の並び（lo から最大の値を含む階級まで）"),
   P("P-COUNTS-MEDIAN-POSITIONS", "countsMedian", ["counts"], "度数の並びで、(n＋1)÷2 番目の切り捨てと切り上げが入る段階の番号（0 から）の 2 つ"),
@@ -79,6 +82,9 @@ export const CATALOG: readonly Entry[] = [
   Ct("C-BACK-RATE", ["r"], "1÷(1＋r)−1", c("P-SUB", c("P-DIV", n("1"), c("P-ADD", n("1"), p("r"))), n("1"))),
   Ct("C-GROWTH-GEOMETRIC", ["rs"], "(Π(1＋r))^(1/n)−1", c("P-SUB", c("C-GEOMETRIC-MEAN", c("P-ADD-EACH", p("rs"), n("1"))), n("1"))),
   Ct("C-RELATIVE-FREQUENCIES", ["counts"], "各度数÷度数の合計", c("P-DIV-EACH", p("counts"), c("P-SUM", p("counts")))),
+  Ct("C-RATIOS-TO-FIRST", ["xs"], "各要素÷最初の要素（指数は、これに 100 を掛けたもの）", c("P-DIV-EACH", p("xs"), c("P-AT", p("xs"), n("0")))),
+  Ct("C-SHARE-IN-RANGE-LEFT-CLOSED", ["xs", "a", "b"], "a 以上 b 未満の個数÷個数", c("P-DIV", c("P-COUNT-IN-RANGE-LEFT-CLOSED", p("xs"), p("a"), p("b")), c("P-COUNT", p("xs")))),
+  Ct("C-SHARE-BELOW", ["xs", "b"], "b 未満の個数÷個数（累積相対度数）", c("P-DIV", c("P-COUNT-BELOW", p("xs"), p("b")), c("P-COUNT", p("xs")))),
   Ct("C-CUMULATIVE-RELATIVE-FREQUENCIES", ["counts"], "累積度数÷度数の合計", c("P-DIV-EACH", c("P-CUMSUM", p("counts")), c("P-SUM", p("counts")))),
 ];
 

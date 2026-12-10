@@ -290,3 +290,19 @@ export function trimmedMean(xs: readonly In[], p: In): Rational {
   const k = Number(floor(mul(rational(BigInt(s.length)), pp)).n);
   return mean(s.slice(k, s.length - k));
 }
+/** a 以上 b 未満の個数（左を含み右を含まない） */
+export function countInRangeLeftClosed(xs: readonly In[], a: In, b: In): Rational {
+  const lo = q(a), hi = q(b);
+  if (cmp(lo, hi) > 0) throw new RangeError("区間の下の端が上の端より大きい");
+  return rational(BigInt(all(xs).filter((x) => cmp(x, lo) >= 0 && cmp(x, hi) < 0).length));
+}
+/** b 未満の個数 */
+export function countBelow(xs: readonly In[], b: In): Rational {
+  const hi = q(b);
+  return rational(BigInt(all(xs).filter((x) => cmp(x, hi) < 0).length));
+}
+/** 各要素に k を掛けた並び */
+export function mulEach(xs: readonly In[], k: In): Rational[] {
+  const kk = q(k);
+  return all(xs).map((x) => mul(x, kk));
+}

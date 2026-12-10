@@ -1286,6 +1286,22 @@ function trimmedMean(xs, p) {
 	const k = Number(floor(mul(rational(BigInt(s.length)), pp)).n);
 	return mean(s.slice(k, s.length - k));
 }
+/** a 以上 b 未満の個数（左を含み右を含まない） */
+function countInRangeLeftClosed(xs, a, b) {
+	const lo = q(a), hi = q(b);
+	if (cmp(lo, hi) > 0) throw new RangeError("区間の下の端が上の端より大きい");
+	return rational(BigInt(all(xs).filter((x) => cmp(x, lo) >= 0 && cmp(x, hi) < 0).length));
+}
+/** b 未満の個数 */
+function countBelow(xs, b) {
+	const hi = q(b);
+	return rational(BigInt(all(xs).filter((x) => cmp(x, hi) < 0).length));
+}
+/** 各要素に k を掛けた並び */
+function mulEach(xs, k) {
+	const kk = q(k);
+	return all(xs).map((x) => mul(x, kk));
+}
 // packages/tally-math/src/core/round.ts
 const toReal = (x) => typeof x === "object" && "kind" in x ? x : exact(q(x));
 /** 小数第 digits 位までに四捨五入する（digits は 0〜20 の整数）。 */
@@ -1319,7 +1335,9 @@ var core_exports = /* @__PURE__ */ __exportAll({
 	cmp: () => cmp,
 	compareToRational: () => compareToRational,
 	count: () => count,
+	countBelow: () => countBelow,
 	countBinsLeftClosed: () => countBinsLeftClosed,
+	countInRangeLeftClosed: () => countInRangeLeftClosed,
 	countsMedianPositions: () => countsMedianPositions,
 	cumsum: () => cumsum,
 	cv: () => cv,
@@ -1345,6 +1363,7 @@ var core_exports = /* @__PURE__ */ __exportAll({
 	modes: () => modes,
 	modesRepeated: () => modesRepeated,
 	mul: () => mul,
+	mulEach: () => mulEach,
 	mulV: () => mulV,
 	over: () => over,
 	plus: () => plus,
@@ -1391,8 +1410,26 @@ function number(x, digits, mark = "≈") {
 	const s = fixed(x, digits);
 	return (s.approx ? mark : "") + s.text;
 }
+/**
+* 並べて比べる数の桁をそろえる（2026-12-11。同じページに「27.6」と「27.60」が並ばないように）。
+* それぞれの数がちょうど書ける最小の桁（0 から maxDigits まで）を求め、そのいちばん大きい桁で全部を書く。
+* maxDigits までにちょうど書けない数があれば、桁は maxDigits になり、その数は丸めて approx が true になる。
+*/
+function aligned(xs, maxDigits) {
+	if (!Number.isInteger(maxDigits) || maxDigits < 0 || maxDigits > 20) throw new RangeError(`桁の上限は 0〜20 の整数：${maxDigits}`);
+	const need = (x) => {
+		for (let d = 0; d <= maxDigits; d++) if (!roundHalfUp(x, d).approx) return d;
+		return maxDigits;
+	};
+	const digits = xs.reduce((m, x) => need(x) > m ? need(x) : m, 0);
+	return {
+		digits,
+		shown: xs.map((x) => fixed(x, digits))
+	};
+}
 // packages/tally-math/src/present/index.ts
 var present_exports = /* @__PURE__ */ __exportAll({
+	aligned: () => aligned,
 	fixed: () => fixed,
 	number: () => number
 });
@@ -1556,6 +1593,15 @@ const BASE = {
 	product: data("core.product", "product", product),
 	addEach: listOut("core.addEach", "addEach", (xs, k) => addEach(xs, k)),
 	divEach: listOut("core.divEach", "divEach", (xs, k) => divEach(xs, k)),
+	mulEach: listOut("core.mulEach", "mulEach", (xs, k) => mulEach(xs, k)),
+	countInRange: {
+		promise: "core.countInRangeLeftClosed",
+		apply: (a) => (arity(a, 3, "countInRange"), E(countInRangeLeftClosed(list(a[0], "countInRange"), q1(a[1], "countInRange の下の端"), q1(a[2], "countInRange の上の端"))))
+	},
+	countBelow: {
+		promise: "core.countBelow",
+		apply: (a) => (arity(a, 2, "countBelow"), E(countBelow(list(a[0], "countBelow"), q1(a[1], "countBelow の端"))))
+	},
 	cumsum: {
 		promise: "core.cumsum",
 		apply: (a) => (arity(a, 1, "cumsum"), cumsum(list(a[0], "cumsum")).map(E))
@@ -1693,6 +1739,13 @@ const CATALOG = [
 	P("P-AT", "at", ["xs", "i"], "並びの i 番目（0 から）"),
 	P("P-ADD-EACH", "addEach", ["xs", "k"], "各要素に k を足した並び"),
 	P("P-DIV-EACH", "divEach", ["xs", "k"], "各要素を k で割った並び"),
+	P("P-MUL-EACH", "mulEach", ["xs", "k"], "各要素に k を掛けた並び"),
+	P("P-COUNT-IN-RANGE-LEFT-CLOSED", "countInRange", [
+		"xs",
+		"a",
+		"b"
+	], "a 以上 b 未満の個数"),
+	P("P-COUNT-BELOW", "countBelow", ["xs", "b"], "b 未満の個数"),
 	P("P-CUMSUM", "cumsum", ["xs"], "累積和の並び"),
 	P("P-COUNT-BINS-LEFT-CLOSED", "countBins", [
 		"xs",
@@ -1722,6 +1775,13 @@ const CATALOG = [
 	Ct("C-BACK-RATE", ["r"], "1÷(1＋r)−1", c("P-SUB", c("P-DIV", n("1"), c("P-ADD", n("1"), p("r"))), n("1"))),
 	Ct("C-GROWTH-GEOMETRIC", ["rs"], "(Π(1＋r))^(1/n)−1", c("P-SUB", c("C-GEOMETRIC-MEAN", c("P-ADD-EACH", p("rs"), n("1"))), n("1"))),
 	Ct("C-RELATIVE-FREQUENCIES", ["counts"], "各度数÷度数の合計", c("P-DIV-EACH", p("counts"), c("P-SUM", p("counts")))),
+	Ct("C-RATIOS-TO-FIRST", ["xs"], "各要素÷最初の要素（指数は、これに 100 を掛けたもの）", c("P-DIV-EACH", p("xs"), c("P-AT", p("xs"), n("0")))),
+	Ct("C-SHARE-IN-RANGE-LEFT-CLOSED", [
+		"xs",
+		"a",
+		"b"
+	], "a 以上 b 未満の個数÷個数", c("P-DIV", c("P-COUNT-IN-RANGE-LEFT-CLOSED", p("xs"), p("a"), p("b")), c("P-COUNT", p("xs")))),
+	Ct("C-SHARE-BELOW", ["xs", "b"], "b 未満の個数÷個数（累積相対度数）", c("P-DIV", c("P-COUNT-BELOW", p("xs"), p("b")), c("P-COUNT", p("xs")))),
 	Ct("C-CUMULATIVE-RELATIVE-FREQUENCIES", ["counts"], "累積度数÷度数の合計", c("P-DIV-EACH", c("P-CUMSUM", p("counts")), c("P-SUM", p("counts"))))
 ];
 const BY_ID = new Map(CATALOG.map((e) => [e.id, e]));
