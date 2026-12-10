@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
-    "check": "tsc -p packages/tally && tsc -p packages/tally/tsconfig.test.json && tsc -p packages/tally-math && tsc -p packages/tally-math/tsconfig.test.json && vitest run && node scripts/bundle.mjs --check"
+    "check": "tsc -p packages/tally && tsc -p packages/tally/tsconfig.test.json && tsc -p packages/tally-math && tsc -p packages/tally-math/tsconfig.test.json && python3 packages/tally-math/scripts/catalog_oracle.py --check && vitest run && node scripts/bundle.mjs --check"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
