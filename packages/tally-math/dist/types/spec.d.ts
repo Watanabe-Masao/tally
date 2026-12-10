@@ -8,6 +8,6 @@ type Op = {
 export declare const OPS: Readonly<Record<string, Op>>;
 export declare const CORE_ID = "tally-math";
 export declare const CORE_VERSION = "0.1.0";
-/** 骨格の評価（contract.evaluate）に渡す芯の約束。 */
+/** 骨格の評価（contract.evaluate・evaluateAll）に渡す芯の約束。 */
 export declare const SPEC: contract.CoreSpec<Datum>;
 export {};
