@@ -6,7 +6,7 @@
 //    想定する故障：複合関数の木の組み違い（足すと掛けるの取り違え・引数の順番）、決め方の違い（最頻値・四分位数・階級の端）。
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { CATALOG, call, callData, core, OPS, type Node } from "../src";
+import { CATALOG, call, callData, core, OPS, present, type Node } from "../src";
 
 const SEED = { seed: 20261211, numRuns: 200 };
 
@@ -225,6 +225,65 @@ describe("旧ラボと同じ値（教科書の動く図の 9 つのモード）"
         const k = num(callData("P-ADD", [S(t), "273.15"])) as number;
         const f = num(callData("P-ADD", [String((k10 * 9) / 50), "32"])) as number;
         return close(k, t + 273.15) && close(f, (t * 9) / 5 + 32);
+      }),
+      SEED,
+    );
+  });
+});
+
+// 教材の本文でよく出る型（統計の側の数え、2026-12-11）：本文の Python の式と同じ値になること。
+// 写した式：区間の数え sum(1 for x in xs if a <= x < b)、累積相対度数 sum(1 for x in xs if x < b) / len(xs)、
+// 変化率 (後 − 前) * 100 / 前、指数 xs[i] * 100 / xs[0]。
+describe("教材の本文でよく出る型と同じ値", () => {
+  it("区間の数え・区間の割合・累積相対度数", () => {
+    fc.assert(
+      fc.property(ints(0, 120, 1, 30), fc.integer({ min: 0, max: 120 }), fc.integer({ min: 0, max: 60 }), (v, a, w) => {
+        const b = a + w, xs = v.map(S), n = v.length;
+        const cnt = v.filter((x) => a <= x && x < b).length, below = v.filter((x) => x < b).length;
+        return (
+          close(num(callData("P-COUNT-IN-RANGE-LEFT-CLOSED", [xs, S(a), S(b)])) as number, cnt) &&
+          close(num(callData("C-SHARE-IN-RANGE-LEFT-CLOSED", [xs, S(a), S(b)])) as number, cnt / n) &&
+          close(num(callData("C-SHARE-BELOW", [xs, S(b)])) as number, below / n)
+        );
+      }),
+      SEED,
+    );
+  });
+  it("変化率（×100 は掛け算で）と指数（最初の値に対する比 ×100）", () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 500 }), { minLength: 2, maxLength: 12 }), (v) => {
+        const xs = v.map(S);
+        const rc = callData("C-RELATIVE-CHANGE", [S(v[0]!), S(v[1]!)]);
+        const pct = rc.ok ? num(call("P-MUL", [rc.value, core.exact(core.q("100"))])) : NaN;
+        const idx = callData("C-RATIOS-TO-FIRST", [xs]);
+        const idx100 = idx.ok ? (num(call("P-MUL-EACH", [idx.value, core.exact(core.q("100"))])) as number[]) : [];
+        return close(pct as number, ((v[1]! - v[0]!) * 100) / v[0]!) && sameList(idx100, v.map((x) => (x * 100) / v[0]!));
+      }),
+      SEED,
+    );
+  });
+});
+
+// 並べた数の桁をそろえる表示（present.aligned）。想定する故障：桁がそろわない／ちょうど書ける数に印が付く／上限を超えて桁を増やす。
+describe("並べた数の桁をそろえる", () => {
+  it("いちばん細かい数に合わせ、末尾の 0 を残す", () => {
+    const r = present.aligned(["27.6", "27.60", "3", "1.25"], 4);
+    expect(r.digits).toBe(2);
+    expect(r.shown.map((s) => s.text)).toEqual(["27.60", "27.60", "3.00", "1.25"]);
+    expect(r.shown.every((s) => !s.approx)).toBe(true);
+  });
+  it("上限でちょうど書けない数は、上限の桁で丸めて印を付ける", () => {
+    const r = present.aligned([core.div(core.q(1), core.q(3)), "0.5"], 3);
+    expect(r.digits).toBe(3);
+    expect(r.shown.map((s) => [s.text, s.approx])).toEqual([["0.333", true], ["0.500", false]]);
+  });
+  it("どの数でも同じ桁で書く（乱数）", () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: -100000, max: 100000 }), { minLength: 1, maxLength: 8 }), fc.integer({ min: 0, max: 4 }), (ks, cap) => {
+        const xs = ks.map((k) => String(k / 1000));
+        const r = present.aligned(xs, cap);
+        const dec = new Set(r.shown.map((s) => (s.text.split(".")[1] ?? "").length));
+        return dec.size === 1 && [...dec][0] === r.digits && r.digits <= cap;
       }),
       SEED,
     );

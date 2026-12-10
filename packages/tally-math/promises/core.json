@@ -955,6 +955,70 @@
     }
    ],
    "fingerprint": "855921e371c1bd5f"
+  },
+  {
+   "id": "core.countInRangeLeftClosed",
+   "version": 1,
+   "role": "計算",
+   "definition": "a 以上 b 未満の個数",
+   "convention": "左を含み右を含まない",
+   "domain": "a＞b は止める",
+   "accuracy": "ちょうど（整数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "5f97c3166542b2c6"
+  },
+  {
+   "id": "core.countBelow",
+   "version": 1,
+   "role": "計算",
+   "definition": "b 未満の個数",
+   "convention": "",
+   "domain": "並びと数",
+   "accuracy": "ちょうど（整数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "dab78eeab2009e54"
+  },
+  {
+   "id": "core.mulEach",
+   "version": 1,
+   "role": "計算",
+   "definition": "各要素に k を掛けた並び",
+   "convention": "",
+   "domain": "並びと数",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "cbec062f71257447"
+  },
+  {
+   "id": "present.aligned",
+   "version": 1,
+   "role": "見せ方",
+   "definition": "並べた数を、同じ桁で書く",
+   "convention": "それぞれがちょうど書ける最小の桁（上限まで）のいちばん大きい桁。上限で書けない数は丸めて印",
+   "domain": "桁の上限は 0〜20 の整数",
+   "accuracy": "丸めは四捨五入（0 から遠い方）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "821d0ae6e7f69b37"
   }
  ]
 }

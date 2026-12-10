@@ -93,4 +93,10 @@ export declare function countsMedianPositions(counts: readonly In[]): [Rational,
 export declare function modesRepeated(xs: readonly In[]): Rational[];
 /** 刈り込み平均：小さい順に並べ、両端から ⌊n·p⌋ 個ずつ除いた残りの平均（0≦p＜1/2） */
 export declare function trimmedMean(xs: readonly In[], p: In): Rational;
+/** a 以上 b 未満の個数（左を含み右を含まない） */
+export declare function countInRangeLeftClosed(xs: readonly In[], a: In, b: In): Rational;
+/** b 未満の個数 */
+export declare function countBelow(xs: readonly In[], b: In): Rational;
+/** 各要素に k を掛けた並び */
+export declare function mulEach(xs: readonly In[], k: In): Rational[];
 export {};

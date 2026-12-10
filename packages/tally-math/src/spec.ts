@@ -126,6 +126,12 @@ const BASE: Readonly<Record<string, Op>> = {
   product: data("core.product", "product", core.product),
   addEach: listOut("core.addEach", "addEach", (xs, k) => core.addEach(xs, k)),
   divEach: listOut("core.divEach", "divEach", (xs, k) => core.divEach(xs, k)),
+  mulEach: listOut("core.mulEach", "mulEach", (xs, k) => core.mulEach(xs, k)),
+  countInRange: {
+    promise: "core.countInRangeLeftClosed",
+    apply: (a) => (arity(a, 3, "countInRange"), E(core.countInRangeLeftClosed(list(a[0]!, "countInRange"), q1(a[1]!, "countInRange の下の端"), q1(a[2]!, "countInRange の上の端")))),
+  },
+  countBelow: { promise: "core.countBelow", apply: (a) => (arity(a, 2, "countBelow"), E(core.countBelow(list(a[0]!, "countBelow"), q1(a[1]!, "countBelow の端")))) },
   cumsum: { promise: "core.cumsum", apply: (a) => (arity(a, 1, "cumsum"), core.cumsum(list(a[0]!, "cumsum")).map(E)) },
   at: { promise: "core.at", apply: (a) => (arity(a, 2, "at"), E(core.at(list(a[0]!, "at"), q1(a[1]!, "at の番号")))) },
   countBins: {

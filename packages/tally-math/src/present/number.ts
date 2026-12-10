@@ -33,3 +33,18 @@ export function number(x: Value | Rational | number | string, digits: number, ma
   const s = fixed(x, digits);
   return (s.approx ? mark : "") + s.text;
 }
+
+/**
+ * 並べて比べる数の桁をそろえる（2026-12-11。同じページに「27.6」と「27.60」が並ばないように）。
+ * それぞれの数がちょうど書ける最小の桁（0 から maxDigits まで）を求め、そのいちばん大きい桁で全部を書く。
+ * maxDigits までにちょうど書けない数があれば、桁は maxDigits になり、その数は丸めて approx が true になる。
+ */
+export function aligned(xs: readonly (Value | Rational | number | string)[], maxDigits: number): { digits: number; shown: Shown[] } {
+  if (!Number.isInteger(maxDigits) || maxDigits < 0 || maxDigits > 20) throw new RangeError(`桁の上限は 0〜20 の整数：${maxDigits}`);
+  const need = (x: Value | Rational | number | string) => {
+    for (let d = 0; d <= maxDigits; d++) if (!roundHalfUp(x, d).approx) return d;
+    return maxDigits;
+  };
+  const digits = xs.reduce<number>((m, x) => (need(x) > m ? need(x) : m), 0);
+  return { digits, shown: xs.map((x) => fixed(x, digits)) };
+}
