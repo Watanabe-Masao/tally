@@ -22,7 +22,7 @@ describe("計算と見せ方の境目", () => {
   it("計算エンジンは見せ方を読まない（calc の中から present を import しない）", () => {
     for (const p of filesIn("core")) for (const s of imports(p)) expect(s, `${p} → ${s}`).not.toMatch(/present/);
   });
-  it("芯は骨格（tally の型）と、任せたライブラリ（fraction.js）のほかは読まない", () => {
+  it("芯は骨格（@tally/tally の型だけ）と、任せたライブラリ（fraction.js）のほかは読まない", () => {
     const allowed = /^\.\.?\/|^fraction\.js$/;
     for (const d of ["core", "present"]) for (const p of filesIn(d)) for (const s of imports(p)) expect(s, `${p} → ${s}`).toMatch(allowed);
   });
@@ -35,3 +35,15 @@ describe("計算と見せ方の境目", () => {
       expect(code(p), p).not.toMatch(/toFixed\(|toPrecision\(|Math\.|parseFloat\(|Number\(/);
   });
 });
+
+describe("対応表（src/spec.ts）", () => {
+  // 想定する故障：芯が骨格の実装（評価の仕組み）を読み、骨格と芯の向きが両方になる／対応表が約束の一覧に無い id を名乗る（台帳の via が宙に浮く）。
+  it("骨格からは型だけを読む（import type）。ほかは芯の中の相対の import だけ", () => {
+    const src = readFileSync(join(SRC, "spec.ts"), "utf8");
+    for (const m of src.matchAll(/^import\s+(type\s+)?[^;]*?from\s+"([^"]+)"/gm)) {
+      if (m[2] === "@tally/tally") expect(m[1], "骨格は import type で読む").toBeTruthy();
+      else expect(m[2]).toMatch(/^\.\//);
+    }
+  });
+});
+

@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import list from "../promises/core.json";
-import { core, present } from "../src";
+import { core, OPS, present } from "../src";
 
 type P = { id: string; definition: string; convention?: string; domain: string; accuracy: string; fingerprint: string };
 const promises = list.promises as P[];
@@ -22,4 +22,9 @@ it("fingerprint は約束の文（id・定義・決め方・定義域・精度�
     const text = [p.id, p.definition, p.convention ?? "", p.domain, p.accuracy].join("\n");
     expect(createHash("sha256").update(text).digest("hex").slice(0, 16), p.id).toBe(p.fingerprint);
   }
+});
+
+it("対応表の演算は、どれも約束の一覧にある約束を名乗る", () => {
+  const ids = new Set(promises.map((p) => p.id));
+  for (const [name, op] of Object.entries(OPS)) if (op) expect(ids.has(op.promise), `${name} → ${op.promise}`).toBe(true);
 });

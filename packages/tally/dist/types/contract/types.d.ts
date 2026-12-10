@@ -53,13 +53,18 @@ export type Contract = CalcContract | ClaimContract;
 export type CoreSpec<V> = {
     readonly id: string;
     readonly version: string;
+    /** 演算の名前 → 芯の約束の id と実装。null は「まだ芯に無い演算」（評価すると理由を付けて止まる）。 */
     readonly ops: Readonly<Record<string, {
         readonly promise: string;
         readonly apply: (args: readonly V[]) => V;
     } | null>>;
-    readonly fromData: (text: string) => V;
+    /** 使う側のデータ（文字か、文字の並び）と木の中の数を、芯の値にする。読めない形は止める。 */
+    readonly fromData: (data: DataValue) => V;
+    /** 記号の範囲に入っているか（並びなら全部の要素）。 */
     readonly inDomain: (v: V, d: NonNullable<SymbolSpec["domain"]>) => boolean;
 };
+/** 使う側が渡すデータ：数を書いた文字か、その並び（浮動小数を経ない。外部レビュー T-02）。 */
+export type DataValue = string | readonly string[];
 /** 評価の結果：値と、通った芯の約束（台帳と影響の追跡の鎖になる）。 */
 export type Evaluated<V> = {
     readonly contract: string;

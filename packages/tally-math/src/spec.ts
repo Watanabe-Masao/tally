@@ -1,0 +1,126 @@
+// 骨格（tally）の契約の評価に渡す、数学の芯の対応表（CoreSpec）：木の演算の名前 → 芯の約束の id と実装。
+// 使う側から Core に入る唯一の入口。木を流れる値（Datum）は、値（Value）か、ちょうどの値の並び（データ）。
+// 演算の名前は教材の式の木（knowledge-net の formulaNode）の名前に合わせ、データの要約は芯の関数の名前のまま。
+// null は「まだ芯に無い演算」：評価すると理由を付けて止まる（数えて増やさない。0 になったら移し替えが終わり）。
+import type { contract } from "@tally/tally";
+import * as core from "./core";
+import type { Rational } from "./core/rational";
+import type { Value } from "./core/real";
+
+export type Datum = Value | readonly Value[];
+type Op = { readonly promise: string; readonly apply: (args: readonly Datum[]) => Datum } | null;
+
+const isList = (x: Datum): x is readonly Value[] => Array.isArray(x);
+function arity(args: readonly Datum[], n: number, name: string) {
+  if (args.length !== n) throw new RangeError(`${name} は ${n} 個の値を取る（今 ${args.length} 個）`);
+}
+/** ちょうどの有理数として取り出す（根・近い値・並びは止める）。 */
+function q1(x: Datum, name: string): Rational {
+  if (isList(x)) throw new RangeError(`${name} は数を取る（並びが来た）`);
+  if (x.kind !== "exact") throw new RangeError(`${name} はちょうどの数を取る（${x.kind === "root" ? "根" : "近い値"}が来た）`);
+  return x.value;
+}
+function list(x: Datum, name: string): Rational[] {
+  if (!isList(x)) throw new RangeError(`${name} は並び（データ）を取る`);
+  return x.map((v) => q1(v, name));
+}
+function int(x: Datum, name: string): number {
+  const r = q1(x, name);
+  if (r.d !== 1n || r.n > BigInt(Number.MAX_SAFE_INTEGER) || r.n < -BigInt(Number.MAX_SAFE_INTEGER))
+    throw new RangeError(`${name} は整数を取る`);
+  return Number(r.n);
+}
+const E = (r: Rational): Value => core.exact(r);
+const value = (x: Datum, name: string): Value => {
+  if (isList(x)) throw new RangeError(`${name} は数を取る（並びが来た）`);
+  return x;
+};
+
+const two = (promise: string, name: string, f: (a: Rational, b: Rational) => Rational): Op => ({
+  promise,
+  apply: (a) => (arity(a, 2, name), E(f(q1(a[0]!, name), q1(a[1]!, name)))),
+});
+const one = (promise: string, name: string, f: (a: Rational) => Rational): Op => ({
+  promise,
+  apply: (a) => (arity(a, 1, name), E(f(q1(a[0]!, name)))),
+});
+const data = (promise: string, name: string, f: (xs: Rational[]) => Rational | Value): Op => ({
+  promise,
+  apply: (a) => {
+    arity(a, 1, name);
+    const r = f(list(a[0]!, name));
+    return "kind" in r ? r : E(r);
+  },
+});
+
+export const OPS: Readonly<Record<string, Op>> = {
+  // 四則（根は掛け算・割り算で閉じる。足し算・引き算はちょうどの数だけ）
+  add: two("core.plus", "add", (a, b) => core.plus(a, b)),
+  sub: two("core.minus", "sub", core.minus),
+  mul: { promise: "core.mulV", apply: (a) => (arity(a, 2, "mul"), core.mulV(value(a[0]!, "mul"), value(a[1]!, "mul"))) },
+  div: { promise: "core.divV", apply: (a) => (arity(a, 2, "div"), core.divV(value(a[0]!, "div"), value(a[1]!, "div"))) },
+  neg: { promise: "core.mulV", apply: (a) => (arity(a, 1, "neg"), core.mulV(core.exact(core.q(-1)), value(a[0]!, "neg"))) },
+  pow: {
+    promise: "core.pow",
+    apply: (a) => (arity(a, 2, "pow"), E(core.pow(q1(a[0]!, "pow"), int(a[1]!, "pow の指数")))),
+  },
+  sqrt: { promise: "core.sqrt", apply: (a) => (arity(a, 1, "sqrt"), core.sqrt(q1(a[0]!, "sqrt"))) },
+  abs: one("core.absolute", "abs", core.absolute),
+  floor: one("core.floor", "floor", core.floor),
+  ceil: one("core.ceil", "ceil", core.ceil),
+  floorDiv: two("core.floorDiv", "floorDiv", core.floorDiv),
+  mod: two("core.mod", "mod", core.mod),
+  round: {
+    promise: "core.roundHalfUp",
+    apply: (a) => (arity(a, 2, "round"), E(core.roundHalfUp(value(a[0]!, "round"), int(a[1]!, "round の桁")).value)),
+  },
+  // データの要約
+  sum: data("core.sum", "sum", core.sum),
+  count: data("core.count", "count", core.count),
+  mean: data("core.mean", "mean", core.mean),
+  median: data("core.median", "median", core.median),
+  max: data("core.max", "max", core.max),
+  min: data("core.min", "min", core.min),
+  range: data("core.range", "range", core.range),
+  sumSq: data("core.sumSq", "sumSq", core.sumSq),
+  dataVar: data("core.dataVar", "dataVar", core.dataVar),
+  unbiasedVar: data("core.unbiasedVar", "unbiasedVar", core.unbiasedVar),
+  dataSd: data("core.dataSd", "dataSd", core.dataSd),
+  sampleSd: data("core.sampleSd", "sampleSd", core.sampleSd),
+  cv: data("core.cv", "cv", core.cv),
+  geometricMean: data("core.geometricMean", "geometricMean", core.geometricMean),
+  harmonicMean: data("core.harmonicMean", "harmonicMean", core.harmonicMean),
+  quantile: {
+    promise: "core.quantile",
+    apply: (a) => (arity(a, 2, "quantile"), E(core.quantile(list(a[0]!, "quantile"), q1(a[1]!, "quantile の p")))),
+  },
+  weightedMean: {
+    promise: "core.weightedMean",
+    apply: (a) => (arity(a, 2, "weightedMean"), E(core.weightedMean(list(a[0]!, "weightedMean"), list(a[1]!, "weightedMean の重み")))),
+  },
+  // 教材の式の木にある名前で、まだ芯に無いもの
+  prod: null,
+  int: null,
+  fn: null,
+};
+
+export const CORE_ID = "tally-math";
+export const CORE_VERSION = "0.1.0";
+
+/** 数を書いた文字を、浮動小数を経ずに芯の値にする（並びは要素ごと）。 */
+function fromData(d: string | readonly string[]): Datum {
+  if (Array.isArray(d)) return d.map((s) => core.exact(core.q(s)));
+  if (typeof d !== "string") throw new RangeError("データは数を書いた文字か、その並び");
+  return core.exact(core.q(d));
+}
+function inDomain(v: Datum, d: { min?: string; max?: string; minOpen?: boolean; maxOpen?: boolean }): boolean {
+  const ok = (x: Value) => {
+    const lo = d.min === undefined ? 1 : core.compareToRational(x, core.q(d.min));
+    const hi = d.max === undefined ? -1 : core.compareToRational(x, core.q(d.max));
+    return (d.minOpen ? lo > 0 : lo >= 0) && (d.maxOpen ? hi < 0 : hi <= 0);
+  };
+  return isList(v) ? v.every(ok) : ok(v);
+}
+
+/** 骨格の評価（contract.evaluate）に渡す芯の約束。 */
+export const SPEC: contract.CoreSpec<Datum> = { id: CORE_ID, version: CORE_VERSION, ops: OPS, fromData, inDomain };
