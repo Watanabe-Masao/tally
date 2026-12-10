@@ -51,7 +51,7 @@ const C_FIVE = BigInt(5);
 const C_TEN = BigInt(10);
 BigInt(Number.MAX_SAFE_INTEGER);
 const MAX_CYCLE_LEN = 2e3;
-const P = {
+const P$1 = {
 	"s": C_ONE,
 	"n": C_ZERO,
 	"d": C_ONE
@@ -235,9 +235,9 @@ const parse = function(p1, p2) {
 		d = C_ONE;
 	} else throw InvalidParameter();
 	if (d === C_ZERO) throw DivisionByZero();
-	P["s"] = s < C_ZERO ? -C_ONE : C_ONE;
-	P["n"] = n < C_ZERO ? -n : n;
-	P["d"] = d < C_ZERO ? -d : d;
+	P$1["s"] = s < C_ZERO ? -C_ONE : C_ONE;
+	P$1["n"] = n < C_ZERO ? -n : n;
+	P$1["d"] = d < C_ZERO ? -d : d;
 };
 function modpow(b, e, m) {
 	let r = C_ONE;
@@ -286,11 +286,11 @@ function gcd(a, b) {
 function Fraction(a, b) {
 	parse(a, b);
 	if (this instanceof Fraction) {
-		a = gcd(P["d"], P["n"]);
-		this["s"] = P["s"];
-		this["n"] = P["n"] / a;
-		this["d"] = P["d"] / a;
-	} else return newFraction(P["s"] * P["n"], P["d"]);
+		a = gcd(P$1["d"], P$1["n"]);
+		this["s"] = P$1["s"];
+		this["n"] = P$1["n"] / a;
+		this["d"] = P$1["d"] / a;
+	} else return newFraction(P$1["s"] * P$1["n"], P$1["d"]);
 }
 const DivisionByZero = function() {
 	return /* @__PURE__ */ new Error("Division by Zero");
@@ -328,7 +328,7 @@ Fraction.prototype = {
 	**/
 	"add": function(a, b) {
 		parse(a, b);
-		return newFraction(this["s"] * this["n"] * P["d"] + P["s"] * this["d"] * P["n"], this["d"] * P["d"]);
+		return newFraction(this["s"] * this["n"] * P$1["d"] + P$1["s"] * this["d"] * P$1["n"], this["d"] * P$1["d"]);
 	},
 	/**
 	* Subtracts two rational numbers
@@ -337,7 +337,7 @@ Fraction.prototype = {
 	**/
 	"sub": function(a, b) {
 		parse(a, b);
-		return newFraction(this["s"] * this["n"] * P["d"] - P["s"] * this["d"] * P["n"], this["d"] * P["d"]);
+		return newFraction(this["s"] * this["n"] * P$1["d"] - P$1["s"] * this["d"] * P$1["n"], this["d"] * P$1["d"]);
 	},
 	/**
 	* Multiplies two rational numbers
@@ -346,7 +346,7 @@ Fraction.prototype = {
 	**/
 	"mul": function(a, b) {
 		parse(a, b);
-		return newFraction(this["s"] * P["s"] * this["n"] * P["n"], this["d"] * P["d"]);
+		return newFraction(this["s"] * P$1["s"] * this["n"] * P$1["n"], this["d"] * P$1["d"]);
 	},
 	/**
 	* Divides two rational numbers
@@ -355,7 +355,7 @@ Fraction.prototype = {
 	**/
 	"div": function(a, b) {
 		parse(a, b);
-		return newFraction(this["s"] * P["s"] * this["n"] * P["d"], this["d"] * P["n"]);
+		return newFraction(this["s"] * P$1["s"] * this["n"] * P$1["d"], this["d"] * P$1["n"]);
 	},
 	/**
 	* Clones the actual object
@@ -374,7 +374,7 @@ Fraction.prototype = {
 	"mod": function(a, b) {
 		if (a === void 0) return newFraction(this["s"] * this["n"] % this["d"], C_ONE);
 		parse(a, b);
-		if (C_ZERO === P["n"] * this["d"]) throw DivisionByZero();
+		if (C_ZERO === P$1["n"] * this["d"]) throw DivisionByZero();
 		/**
 		* I derived the rational modulo similar to the modulo for integers
 		*
@@ -386,7 +386,7 @@ Fraction.prototype = {
 		*      = (d2 * n1 - n2 * d1 * floor((d2 * n1) / (n2 * d1))) / (d1 * d2)
 		*      = ((d2 * n1) % (n2 * d1)) / (d1 * d2)
 		*/
-		return newFraction(this["s"] * (P["d"] * this["n"]) % (P["n"] * this["d"]), P["d"] * this["d"]);
+		return newFraction(this["s"] * (P$1["d"] * this["n"]) % (P$1["n"] * this["d"]), P$1["d"] * this["d"]);
 	},
 	/**
 	* Calculates the fractional gcd of two rational numbers
@@ -395,7 +395,7 @@ Fraction.prototype = {
 	*/
 	"gcd": function(a, b) {
 		parse(a, b);
-		return newFraction(gcd(P["n"], this["n"]) * gcd(P["d"], this["d"]), P["d"] * this["d"]);
+		return newFraction(gcd(P$1["n"], this["n"]) * gcd(P$1["d"], this["d"]), P$1["d"] * this["d"]);
 	},
 	/**
 	* Calculates the fractional lcm of two rational numbers
@@ -404,8 +404,8 @@ Fraction.prototype = {
 	*/
 	"lcm": function(a, b) {
 		parse(a, b);
-		if (P["n"] === C_ZERO && this["n"] === C_ZERO) return newFraction(C_ZERO, C_ONE);
-		return newFraction(P["n"] * this["n"], gcd(P["n"], this["n"]) * gcd(P["d"], this["d"]));
+		if (P$1["n"] === C_ZERO && this["n"] === C_ZERO) return newFraction(C_ZERO, C_ONE);
+		return newFraction(P$1["n"] * this["n"], gcd(P$1["n"], this["n"]) * gcd(P$1["d"], this["d"]));
 	},
 	/**
 	* Gets the inverse of the fraction, means numerator and denominator are exchanged
@@ -422,9 +422,9 @@ Fraction.prototype = {
 	*/
 	"pow": function(a, b) {
 		parse(a, b);
-		if (P["d"] === C_ONE) {
-			if (P["s"] < C_ZERO) return newFraction((this["s"] * this["d"]) ** P["n"], this["n"] ** P["n"]);
-			else return newFraction((this["s"] * this["n"]) ** P["n"], this["d"] ** P["n"]);
+		if (P$1["d"] === C_ONE) {
+			if (P$1["s"] < C_ZERO) return newFraction((this["s"] * this["d"]) ** P$1["n"], this["n"] ** P$1["n"]);
+			else return newFraction((this["s"] * this["n"]) ** P$1["n"], this["d"] ** P$1["n"]);
 		}
 		if (this["s"] < C_ZERO) return null;
 		let N = factorize(this["n"]);
@@ -437,19 +437,19 @@ Fraction.prototype = {
 				n = C_ZERO;
 				break;
 			}
-			N[k] *= P["n"];
-			if (N[k] % P["d"] === C_ZERO) N[k] /= P["d"];
+			N[k] *= P$1["n"];
+			if (N[k] % P$1["d"] === C_ZERO) N[k] /= P$1["d"];
 			else return null;
 			n *= BigInt(k) ** N[k];
 		}
 		for (let k in D) {
 			if (k === "1") continue;
-			D[k] *= P["n"];
-			if (D[k] % P["d"] === C_ZERO) D[k] /= P["d"];
+			D[k] *= P$1["n"];
+			if (D[k] % P$1["d"] === C_ZERO) D[k] /= P$1["d"];
 			else return null;
 			d *= BigInt(k) ** D[k];
 		}
-		if (P["s"] < C_ZERO) return newFraction(d, n);
+		if (P$1["s"] < C_ZERO) return newFraction(d, n);
 		return newFraction(n, d);
 	},
 	/**
@@ -459,10 +459,10 @@ Fraction.prototype = {
 	*/
 	"log": function(a, b) {
 		parse(a, b);
-		if (this["s"] <= C_ZERO || P["s"] <= C_ZERO) return null;
+		if (this["s"] <= C_ZERO || P$1["s"] <= C_ZERO) return null;
 		const allPrimes = Object.create(null);
-		const baseFactors = factorize(P["n"]);
-		const T1 = factorize(P["d"]);
+		const baseFactors = factorize(P$1["n"]);
+		const T1 = factorize(P$1["d"]);
 		const numberFactors = factorize(this["n"]);
 		const T2 = factorize(this["d"]);
 		for (const prime in T1) baseFactors[prime] = (baseFactors[prime] || C_ZERO) - T1[prime];
@@ -503,7 +503,7 @@ Fraction.prototype = {
 	**/
 	"equals": function(a, b) {
 		parse(a, b);
-		return this["s"] * this["n"] * P["d"] === P["s"] * P["n"] * this["d"];
+		return this["s"] * this["n"] * P$1["d"] === P$1["s"] * P$1["n"] * this["d"];
 	},
 	/**
 	* Check if this rational number is less than another
@@ -512,7 +512,7 @@ Fraction.prototype = {
 	**/
 	"lt": function(a, b) {
 		parse(a, b);
-		return this["s"] * this["n"] * P["d"] < P["s"] * P["n"] * this["d"];
+		return this["s"] * this["n"] * P$1["d"] < P$1["s"] * P$1["n"] * this["d"];
 	},
 	/**
 	* Check if this rational number is less than or equal another
@@ -521,7 +521,7 @@ Fraction.prototype = {
 	**/
 	"lte": function(a, b) {
 		parse(a, b);
-		return this["s"] * this["n"] * P["d"] <= P["s"] * P["n"] * this["d"];
+		return this["s"] * this["n"] * P$1["d"] <= P$1["s"] * P$1["n"] * this["d"];
 	},
 	/**
 	* Check if this rational number is greater than another
@@ -530,7 +530,7 @@ Fraction.prototype = {
 	**/
 	"gt": function(a, b) {
 		parse(a, b);
-		return this["s"] * this["n"] * P["d"] > P["s"] * P["n"] * this["d"];
+		return this["s"] * this["n"] * P$1["d"] > P$1["s"] * P$1["n"] * this["d"];
 	},
 	/**
 	* Check if this rational number is greater than or equal another
@@ -539,7 +539,7 @@ Fraction.prototype = {
 	**/
 	"gte": function(a, b) {
 		parse(a, b);
-		return this["s"] * this["n"] * P["d"] >= P["s"] * P["n"] * this["d"];
+		return this["s"] * this["n"] * P$1["d"] >= P$1["s"] * P$1["n"] * this["d"];
 	},
 	/**
 	* Compare two rational numbers
@@ -551,7 +551,7 @@ Fraction.prototype = {
 	**/
 	"compare": function(a, b) {
 		parse(a, b);
-		let t = this["s"] * this["n"] * P["d"] - P["s"] * P["n"] * this["d"];
+		let t = this["s"] * this["n"] * P$1["d"] - P$1["s"] * P$1["n"] * this["d"];
 		return (C_ZERO < t) - (t < C_ZERO);
 	},
 	/**
@@ -588,12 +588,12 @@ Fraction.prototype = {
 	**/
 	"roundTo": function(a, b) {
 		parse(a, b);
-		const n = this["n"] * P["d"];
-		const d = this["d"] * P["n"];
+		const n = this["n"] * P$1["d"];
+		const d = this["d"] * P$1["n"];
 		const r = n % d;
 		let k = ifloor(n / d);
 		if (r + r >= d) k++;
-		return newFraction(this["s"] * k * P["n"], P["d"]);
+		return newFraction(this["s"] * k * P$1["n"], P$1["d"]);
 	},
 	/**
 	* Check if two rational numbers are divisible
@@ -602,8 +602,8 @@ Fraction.prototype = {
 	*/
 	"divisible": function(a, b) {
 		parse(a, b);
-		if (P["n"] === C_ZERO) return false;
-		return this["n"] * P["d"] % (P["n"] * this["d"]) === C_ZERO;
+		if (P$1["n"] === C_ZERO) return false;
+		return this["n"] * P$1["d"] % (P$1["n"] * this["d"]) === C_ZERO;
 	},
 	/**
 	* Returns a decimal representation of the fraction
@@ -993,6 +993,45 @@ function divV(a, b) {
 	if (b.kind === "root") return mulV(a, rootOf(b.sign, div(rational(1n), b.radicand), b.n));
 	throw new RangeError("この値の組の割り算はまだできない（近い値）");
 }
+const DIGITS = 40;
+/** 値を、真の値を含む区間 [lo, hi] にする（ちょうどの数は幅 0）。 */
+function toInterval(x) {
+	if (x.kind === "exact") return {
+		lo: x.value,
+		hi: x.value
+	};
+	if (x.kind === "approx") return {
+		lo: x.lo,
+		hi: x.hi
+	};
+	const t = truncateAt(x, DIGITS);
+	const s10 = 10n ** BigInt(DIGITS);
+	const a = rational(BigInt(t.sign) * t.int, s10);
+	if (!t.inexact) return {
+		lo: a,
+		hi: a
+	};
+	const b = rational(BigInt(t.sign) * (t.int + 1n), s10);
+	return t.sign < 0 ? {
+		lo: b,
+		hi: a
+	} : {
+		lo: a,
+		hi: b
+	};
+}
+/** 値どうしの足し算（根が混ざれば近い値） */
+function addV(a, b) {
+	if (a.kind === "exact" && b.kind === "exact") return exact(add(a.value, b.value));
+	const x = toInterval(a), y = toInterval(b);
+	return approx(add(x.lo, y.lo), add(x.hi, y.hi));
+}
+/** 値どうしの引き算（根が混ざれば近い値） */
+function subV(a, b) {
+	if (a.kind === "exact" && b.kind === "exact") return exact(sub(a.value, b.value));
+	const x = toInterval(a), y = toInterval(b);
+	return approx(sub(x.lo, y.hi), sub(x.hi, y.lo));
+}
 // packages/tally-math/src/core/stats.ts
 const all = (xs) => {
 	if (!Array.isArray(xs)) throw new RangeError("データは並び（配列）で渡す");
@@ -1168,6 +1207,85 @@ function ceil(x) {
 const floorDiv = (a, b) => floor(div(q(a), q(b)));
 /** 余り a − b·⌊a÷b⌋（b＝0 は止める。符号は b と同じ。Python の % と同じ） */
 const mod = (a, b) => sub(q(a), mul(q(b), floorDiv(a, b)));
+/** 積 Πx（空の積は 1） */
+function product(xs) {
+	return all(xs).reduce(mul, ONE);
+}
+/** 各要素に k を足した並び */
+function addEach(xs, k) {
+	const kk = q(k);
+	return all(xs).map((x) => add(x, kk));
+}
+/** 各要素を k で割った並び（k＝0 は止める） */
+function divEach(xs, k) {
+	const kk = q(k);
+	return all(xs).map((x) => div(x, kk));
+}
+/** 累積和（前から足していった並び） */
+function cumsum(xs) {
+	let s = ZERO;
+	return all(xs).map((x) => s = add(s, x));
+}
+/** i 番目（0 から数える。範囲の外は止める） */
+function at(xs, i) {
+	const v = all(xs);
+	const k = q(i);
+	if (k.d !== 1n || k.n < 0n || k.n >= BigInt(v.length)) throw new RangeError(`何番目かは 0 以上 ${v.length - 1} 以下の整数：${toFraction(k)}`);
+	return v[Number(k.n)];
+}
+/**
+* 階級に分けて数える（左を含み右を含まない：lo＋k·w 以上 lo＋(k＋1)·w 未満）。階級は lo から、いちばん大きい値を含む階級まで作る。
+* w は正。lo より小さい値があれば止める（数えられない値を黙って落とさない）。
+*/
+function countBinsLeftClosed(xs, lo, w) {
+	need(xs, 1, "階級の度数");
+	const v = all(xs);
+	const l = q(lo), ww = q(w);
+	if (ww.n <= 0n) throw new RangeError("階級の幅は正");
+	if (v.some((x) => cmp(x, l) < 0)) throw new RangeError("最初の階級の下の端より小さい値がある");
+	const k = (x) => Number(floor(div(sub(x, l), ww)).n);
+	const n = k(sorted(v)[v.length - 1]) + 1;
+	const out = Array.from({ length: n }, () => 0n);
+	for (const x of v) out[k(x)] += 1n;
+	return out.map((c) => rational(c));
+}
+/**
+* 度数の並びから、中央の位置（(n＋1)÷2 番目の切り捨てと切り上げ）が入る段階の番号（0 から）を 2 つ返す。
+* 2 つが同じなら中央はその段階、違えば 2 つの段階の間。度数は 0 以上の整数で、合計は正。
+*/
+function countsMedianPositions(counts) {
+	const c = all(counts);
+	if (c.some((x) => x.d !== 1n || x.n < 0n)) throw new RangeError("度数は 0 以上の整数");
+	const n = c.reduce((s, x) => s + x.n, 0n);
+	if (n === 0n) throw new RangeError("度数の合計が 0");
+	const pos = (r) => {
+		let cum = 0n;
+		for (let i = 0; i < c.length; i++) {
+			cum += c[i].n;
+			if (cum >= r) return rational(BigInt(i));
+		}
+		throw new RangeError("届かない");
+	};
+	return [pos((n + 1n) / 2n), pos((n + 2n) / 2n)];
+}
+/**
+* 最頻値（どの値も 1 回ずつなら「無し」として空の並びを返す。並ぶときは全部を小さい順に）。
+* modes（全部が 1 回ずつなら全部を返す）とは、全部が 1 回ずつのときの決め方だけが違う。教科書の代表値のラボはこちら。
+*/
+function modesRepeated(xs) {
+	const v = all(xs);
+	const m = modes(v);
+	return v.filter((x) => cmp(x, m[0]) === 0).length < 2 ? [] : m;
+}
+/** 刈り込み平均：小さい順に並べ、両端から ⌊n·p⌋ 個ずつ除いた残りの平均（0≦p＜1/2） */
+function trimmedMean(xs, p) {
+	need(xs, 1, "刈り込み平均");
+	const pp = q(p);
+	if (cmp(pp, ZERO) < 0 || cmp(mul(pp, rational(2n)), ONE) >= 0) throw new RangeError("刈り込みの割合 p は 0 以上 1/2 未満");
+	const s = sorted(all(xs));
+	const k = Number(floor(mul(rational(BigInt(s.length)), pp)).n);
+	return mean(s.slice(k, s.length - k));
+}
 // packages/tally-math/src/core/round.ts
 const toReal = (x) => typeof x === "object" && "kind" in x ? x : exact(q(x));
 /** 小数第 digits 位までに四捨五入する（digits は 0〜20 の整数）。 */
@@ -1193,15 +1311,22 @@ var core_exports = /* @__PURE__ */ __exportAll({
 	ZERO: () => ZERO,
 	absolute: () => absolute,
 	add: () => add,
+	addEach: () => addEach,
+	addV: () => addV,
 	approx: () => approx,
+	at: () => at,
 	ceil: () => ceil,
 	cmp: () => cmp,
 	compareToRational: () => compareToRational,
 	count: () => count,
+	countBinsLeftClosed: () => countBinsLeftClosed,
+	countsMedianPositions: () => countsMedianPositions,
+	cumsum: () => cumsum,
 	cv: () => cv,
 	dataSd: () => dataSd,
 	dataVar: () => dataVar,
 	div: () => div,
+	divEach: () => divEach,
 	divV: () => divV,
 	eq: () => eq,
 	exact: () => exact,
@@ -1218,11 +1343,13 @@ var core_exports = /* @__PURE__ */ __exportAll({
 	minus: () => minus,
 	mod: () => mod,
 	modes: () => modes,
+	modesRepeated: () => modesRepeated,
 	mul: () => mul,
 	mulV: () => mulV,
 	over: () => over,
 	plus: () => plus,
 	pow: () => pow,
+	product: () => product,
 	q: () => q,
 	quantile: () => quantile,
 	quartiles: () => quartiles,
@@ -1235,11 +1362,14 @@ var core_exports = /* @__PURE__ */ __exportAll({
 	sign: () => sign,
 	sqrt: () => sqrt,
 	sub: () => sub,
+	subV: () => subV,
 	sum: () => sum,
 	sumSq: () => sumSq,
 	times: () => times,
 	toFraction: () => toFraction,
+	toInterval: () => toInterval,
 	toNumber: () => toNumber,
+	trimmedMean: () => trimmedMean,
 	truncateAt: () => truncateAt,
 	unbiasedVar: () => unbiasedVar,
 	weightedMean: () => weightedMean
@@ -1307,6 +1437,11 @@ const data = (promise, name, f) => ({
 		return "kind" in r ? r : E(r);
 	}
 });
+/** 並びとちょうどの数 1 つを取り、並びを返す演算。 */
+const listOut = (promise, name, f) => ({
+	promise,
+	apply: (a) => (arity(a, 2, name), f(list(a[0], name), q1(a[1], name)).map(E))
+});
 /** 大小：片方がちょうどの数なら、もう片方は根・近い値でもよい（近い値が境目をまたげば芯が止める）。 */
 const compare = (name, f) => ({
 	promise: "core.compareToRational",
@@ -1358,8 +1493,14 @@ const QUANTITY = {
 	"ge": "compare"
 };
 const BASE = {
-	add: two("core.plus", "add", (a, b) => plus(a, b)),
-	sub: two("core.minus", "sub", minus),
+	add: {
+		promise: "core.addV",
+		apply: (a) => (arity(a, 2, "add"), addV(value(a[0], "add"), value(a[1], "add")))
+	},
+	sub: {
+		promise: "core.subV",
+		apply: (a) => (arity(a, 2, "sub"), subV(value(a[0], "sub"), value(a[1], "sub")))
+	},
 	mul: {
 		promise: "core.mulV",
 		apply: (a) => (arity(a, 2, "mul"), mulV(value(a[0], "mul"), value(a[1], "mul")))
@@ -1412,6 +1553,49 @@ const BASE = {
 		promise: "core.weightedMean",
 		apply: (a) => (arity(a, 2, "weightedMean"), E(weightedMean(list(a[0], "weightedMean"), list(a[1], "weightedMean の重み"))))
 	},
+	product: data("core.product", "product", product),
+	addEach: listOut("core.addEach", "addEach", (xs, k) => addEach(xs, k)),
+	divEach: listOut("core.divEach", "divEach", (xs, k) => divEach(xs, k)),
+	cumsum: {
+		promise: "core.cumsum",
+		apply: (a) => (arity(a, 1, "cumsum"), cumsum(list(a[0], "cumsum")).map(E))
+	},
+	at: {
+		promise: "core.at",
+		apply: (a) => (arity(a, 2, "at"), E(at(list(a[0], "at"), q1(a[1], "at の番号"))))
+	},
+	countBins: {
+		promise: "core.countBinsLeftClosed",
+		apply: (a) => (arity(a, 3, "countBins"), countBinsLeftClosed(list(a[0], "countBins"), q1(a[1], "countBins の下の端"), q1(a[2], "countBins の幅")).map(E))
+	},
+	countsMedian: {
+		promise: "core.countsMedianPositions",
+		apply: (a) => (arity(a, 1, "countsMedian"), countsMedianPositions(list(a[0], "countsMedian")).map(E))
+	},
+	modes: {
+		promise: "core.modes",
+		apply: (a) => (arity(a, 1, "modes"), modes(list(a[0], "modes")).map(E))
+	},
+	modesRepeated: {
+		promise: "core.modesRepeated",
+		apply: (a) => (arity(a, 1, "modesRepeated"), modesRepeated(list(a[0], "modesRepeated")).map(E))
+	},
+	quartiles: {
+		promise: "core.quartiles",
+		apply: (a) => {
+			arity(a, 1, "quartiles");
+			const r = quartiles(list(a[0], "quartiles"));
+			return [
+				r.q1,
+				r.q2,
+				r.q3
+			].map(E);
+		}
+	},
+	trimmedMean: {
+		promise: "core.trimmedMean",
+		apply: (a) => (arity(a, 2, "trimmedMean"), E(trimmedMean(list(a[0], "trimmedMean"), q1(a[1], "trimmedMean の割合"))))
+	},
 	eq: compare("eq", (c) => c === 0),
 	ne: compare("ne", (c) => c !== 0),
 	lt: compare("lt", (c) => c < 0),
@@ -1456,4 +1640,137 @@ const SPEC = {
 	inDomain,
 	isTrue
 };
-export { CORE_ID, CORE_VERSION, OPS, SPEC, core_exports as core, present_exports as present };
+// packages/tally-math/src/catalog.ts
+const P = (id, op, params, definition) => ({
+	id,
+	kind: "pure",
+	params,
+	definition,
+	impl: { op }
+});
+const Cop = (id, op, params, definition) => ({
+	id,
+	kind: "composite",
+	params,
+	definition,
+	impl: { op }
+});
+const Ct = (id, params, definition, tree) => ({
+	id,
+	kind: "composite",
+	params,
+	definition,
+	impl: { tree }
+});
+const c = (call, ...args) => ({
+	call,
+	args
+});
+const p = (param) => ({ param });
+const n = (num) => ({ num });
+const CATALOG = [
+	P("P-ADD", "add", ["a", "b"], "a＋b（根が混ざれば近い値）"),
+	P("P-SUB", "sub", ["a", "b"], "a−b（根が混ざれば近い値）"),
+	P("P-MUL", "mul", ["a", "b"], "a×b"),
+	P("P-DIV", "div", ["a", "b"], "a÷b（b＝0 は断る）"),
+	P("P-NEG", "neg", ["a"], "−a"),
+	P("P-POW-INT", "pow", ["a", "k"], "a の k 乗（k は整数）"),
+	P("P-SQRT", "sqrt", ["a"], "a の正の平方根（a≧0）"),
+	P("P-ABS", "abs", ["a"], "|a|"),
+	P("P-FLOOR", "floor", ["a"], "a 以下の最大の整数"),
+	P("P-CEIL", "ceil", ["a"], "a 以上の最小の整数"),
+	P("P-FLOOR-DIV", "floorDiv", ["a", "b"], "⌊a÷b⌋"),
+	P("P-MOD", "mod", ["a", "b"], "a−b·⌊a÷b⌋"),
+	P("P-ROUND-HALF-AWAY-FROM-ZERO", "round", ["a", "digits"], "小数第 digits 位への四捨五入（ちょうど半分は 0 から遠い方へ）"),
+	P("P-EQ", "eq", ["a", "b"], "a＝b なら 1、でなければ 0"),
+	P("P-LT", "lt", ["a", "b"], "a＜b なら 1、でなければ 0"),
+	P("P-LE", "le", ["a", "b"], "a≦b なら 1、でなければ 0"),
+	P("P-SUM", "sum", ["xs"], "並びの合計 Σx"),
+	P("P-COUNT", "count", ["xs"], "並びの個数 n"),
+	P("P-PRODUCT", "product", ["xs"], "並びの積 Πx（空なら 1）"),
+	P("P-MAX", "max", ["xs"], "並びの最大"),
+	P("P-MIN", "min", ["xs"], "並びの最小"),
+	P("P-AT", "at", ["xs", "i"], "並びの i 番目（0 から）"),
+	P("P-ADD-EACH", "addEach", ["xs", "k"], "各要素に k を足した並び"),
+	P("P-DIV-EACH", "divEach", ["xs", "k"], "各要素を k で割った並び"),
+	P("P-CUMSUM", "cumsum", ["xs"], "累積和の並び"),
+	P("P-COUNT-BINS-LEFT-CLOSED", "countBins", [
+		"xs",
+		"lo",
+		"w"
+	], "lo＋k·w 以上 lo＋(k＋1)·w 未満に入る個数の並び（lo から最大の値を含む階級まで）"),
+	P("P-COUNTS-MEDIAN-POSITIONS", "countsMedian", ["counts"], "度数の並びで、(n＋1)÷2 番目の切り捨てと切り上げが入る段階の番号（0 から）の 2 つ"),
+	Cop("C-MEAN", "mean", ["xs"], "Σx÷n"),
+	Cop("C-MEDIAN", "median", ["xs"], "小さい順に並べた真ん中（偶数個なら真ん中 2 つの平均）"),
+	Cop("C-MODES-ALL-TIED", "modes", ["xs"], "いちばん多く出る値の全部（どれも 1 回ずつなら全部）"),
+	Cop("C-MODES-REPEATED", "modesRepeated", ["xs"], "いちばん多く出る値の全部（どれも 1 回ずつなら無し）"),
+	Cop("C-QUARTILES-HALVES", "quartiles", ["xs"], "Q1・Q2・Q3（中央値を除いた下半分・上半分の中央値）"),
+	Cop("C-QUANTILE-LINEAR", "quantile", ["xs", "p"], "1＋p(n−1) 番目を前後の値で直線に補間"),
+	Cop("C-TRIMMED-MEAN", "trimmedMean", ["xs", "p"], "両端から ⌊n·p⌋ 個ずつ除いた残りの平均"),
+	Cop("C-RANGE", "range", ["xs"], "最大−最小"),
+	Cop("C-SUM-SQ", "sumSq", ["xs"], "Σ(x−x̄)²"),
+	Cop("C-VAR-N", "dataVar", ["xs"], "Σ(x−x̄)²÷n"),
+	Cop("C-VAR-N1", "unbiasedVar", ["xs"], "Σ(x−x̄)²÷(n−1)"),
+	Cop("C-SD-N", "dataSd", ["xs"], "√(Σ(x−x̄)²÷n)"),
+	Cop("C-SD-N1", "sampleSd", ["xs"], "√(Σ(x−x̄)²÷(n−1))"),
+	Cop("C-CV-N1", "cv", ["xs"], "√(Σ(x−x̄)²÷(n−1))÷x̄"),
+	Cop("C-GEOMETRIC-MEAN", "geometricMean", ["xs"], "(Πx)^(1/n)（値はすべて正）"),
+	Cop("C-HARMONIC-MEAN", "harmonicMean", ["xs"], "n÷Σ(1/x)（値はすべて正）"),
+	Cop("C-WEIGHTED-MEAN", "weightedMean", ["xs", "ws"], "Σw·x÷Σw"),
+	Ct("C-RELATIVE-CHANGE", ["before", "after"], "(after−before)÷before", c("P-DIV", c("P-SUB", p("after"), p("before")), p("before"))),
+	Ct("C-CHAIN-RATE-2", ["r1", "r2"], "(1＋r1)(1＋r2)−1", c("P-SUB", c("P-MUL", c("P-ADD", n("1"), p("r1")), c("P-ADD", n("1"), p("r2"))), n("1"))),
+	Ct("C-BACK-RATE", ["r"], "1÷(1＋r)−1", c("P-SUB", c("P-DIV", n("1"), c("P-ADD", n("1"), p("r"))), n("1"))),
+	Ct("C-GROWTH-GEOMETRIC", ["rs"], "(Π(1＋r))^(1/n)−1", c("P-SUB", c("C-GEOMETRIC-MEAN", c("P-ADD-EACH", p("rs"), n("1"))), n("1"))),
+	Ct("C-RELATIVE-FREQUENCIES", ["counts"], "各度数÷度数の合計", c("P-DIV-EACH", p("counts"), c("P-SUM", p("counts")))),
+	Ct("C-CUMULATIVE-RELATIVE-FREQUENCIES", ["counts"], "累積度数÷度数の合計", c("P-DIV-EACH", c("P-CUMSUM", p("counts")), c("P-SUM", p("counts"))))
+];
+const BY_ID = new Map(CATALOG.map((e) => [e.id, e]));
+function run(id, args, via) {
+	const e = BY_ID.get(id);
+	if (!e) throw new RangeError(`ID ${id} は一覧に無い`);
+	if (args.length !== e.params.length) throw new RangeError(`${id} は ${e.params.length} 個の引数を取る（今 ${args.length} 個）`);
+	if (!via.includes(id)) via.push(id);
+	if ("op" in e.impl) {
+		const op = OPS[e.impl.op];
+		if (!op) throw new RangeError(`${id} の実装 ${e.impl.op} が無い`);
+		return op.apply(args);
+	}
+	const env = new Map(e.params.map((k, i) => [k, args[i]]));
+	const ev = (node) => {
+		if ("num" in node) return exact(q(node.num));
+		if ("param" in node) {
+			if (!env.has(node.param)) throw new RangeError(`${id} の木に知らない引数 ${node.param}`);
+			return env.get(node.param);
+		}
+		return run(node.call, node.args.map(ev), via);
+	};
+	return ev(e.impl.tree);
+}
+/** ID で関数を呼ぶ。投げずに、値か断った理由を返す。via は通った ID（呼んだ順）。 */
+function call(id, args) {
+	const via = [];
+	try {
+		return {
+			ok: true,
+			value: run(id, args, via),
+			via
+		};
+	} catch (e) {
+		return {
+			ok: false,
+			reason: e instanceof Error ? e.message : String(e)
+		};
+	}
+}
+/** データ（数を書いた文字か、その並び）で呼ぶ。浮動小数を経ない。 */
+function callData(id, args) {
+	try {
+		return call(id, args.map((a) => Array.isArray(a) ? a.map((s) => exact(q(s))) : exact(q(a))));
+	} catch (e) {
+		return {
+			ok: false,
+			reason: e instanceof Error ? e.message : String(e)
+		};
+	}
+}
+export { CATALOG, CORE_ID, CORE_VERSION, OPS, SPEC, call, callData, core_exports as core, present_exports as present };

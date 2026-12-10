@@ -763,6 +763,198 @@
    "domain": "0 で割るのは止める。次数の違う根・近い値は止める（まだ）",
    "accuracy": "ちょうど（根の形のまま）",
    "fingerprint": "93971334a5d56b5c"
+  },
+  {
+   "id": "core.product",
+   "version": 1,
+   "role": "計算",
+   "definition": "積 Πx",
+   "convention": "空の積は 1",
+   "domain": "並び",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "9fc84c195286f8c7"
+  },
+  {
+   "id": "core.addEach",
+   "version": 1,
+   "role": "計算",
+   "definition": "各要素に k を足した並び",
+   "convention": "",
+   "domain": "並びと数",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "c746836c30e559a5"
+  },
+  {
+   "id": "core.divEach",
+   "version": 1,
+   "role": "計算",
+   "definition": "各要素を k で割った並び",
+   "convention": "",
+   "domain": "並びと数。k＝0 は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "a8989624ada4001f"
+  },
+  {
+   "id": "core.cumsum",
+   "version": 1,
+   "role": "計算",
+   "definition": "累積和の並び（前から足す）",
+   "convention": "",
+   "domain": "並び",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "77c809f2fba2dbd3"
+  },
+  {
+   "id": "core.at",
+   "version": 1,
+   "role": "計算",
+   "definition": "並びの i 番目（0 から数える）",
+   "convention": "",
+   "domain": "i は 0 以上 n−1 以下の整数。外は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "5f4c8c23452e99dc"
+  },
+  {
+   "id": "core.countBinsLeftClosed",
+   "version": 1,
+   "role": "計算",
+   "definition": "lo＋k·w 以上 lo＋(k＋1)·w 未満に入る個数の並び",
+   "convention": "左を含み右を含まない。階級は lo から、最大の値を含む階級まで",
+   "domain": "空のデータ・w≦0・lo より小さい値は止める",
+   "accuracy": "ちょうど（整数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "40bca78f87247961"
+  },
+  {
+   "id": "core.countsMedianPositions",
+   "version": 1,
+   "role": "計算",
+   "definition": "度数の並びで (n＋1)÷2 番目の切り捨てと切り上げが入る段階の番号",
+   "convention": "番号は 0 から",
+   "domain": "度数は 0 以上の整数で合計が正。外は止める",
+   "accuracy": "ちょうど（整数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "09914aded6c48d23"
+  },
+  {
+   "id": "core.modesRepeated",
+   "version": 1,
+   "role": "計算",
+   "definition": "いちばん多く出る値の全部（小さい順）",
+   "convention": "どの値も 1 回ずつなら無し（空の並び）",
+   "domain": "空のデータは止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "efca3ba09aa6f81f"
+  },
+  {
+   "id": "core.trimmedMean",
+   "version": 1,
+   "role": "計算",
+   "definition": "小さい順に並べ、両端から ⌊n·p⌋ 個ずつ除いた残りの平均",
+   "convention": "",
+   "domain": "空のデータ、p＜0・p≧1/2 は止める",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "69d39f6b3073a88c"
+  },
+  {
+   "id": "core.addV",
+   "version": 1,
+   "role": "計算",
+   "definition": "値どうしの足し算",
+   "convention": "根が混ざれば、それぞれを小数第 40 位で挟んだ区間の和（近い値）",
+   "domain": "値（ちょうど・根・近い値）",
+   "accuracy": "ちょうど、または真の値を含む区間",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "fed19e261f802c68"
+  },
+  {
+   "id": "core.subV",
+   "version": 1,
+   "role": "計算",
+   "definition": "値どうしの引き算",
+   "convention": "根が混ざれば、それぞれを小数第 40 位で挟んだ区間の差（近い値）",
+   "domain": "値（ちょうど・根・近い値）",
+   "accuracy": "ちょうど、または真の値を含む区間",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "a8ae85bd429a13af"
+  },
+  {
+   "id": "core.toInterval",
+   "version": 1,
+   "role": "計算",
+   "definition": "値を、真の値を含む区間にする",
+   "convention": "ちょうどは幅 0。根は小数第 40 位で切り捨てた数と、それに 10^-40 を足した数",
+   "domain": "値",
+   "accuracy": "区間は真の値を含む",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "855921e371c1bd5f"
   }
  ]
 }

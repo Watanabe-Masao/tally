@@ -66,4 +66,31 @@ export declare function ceil(x: In): Rational;
 export declare const floorDiv: (a: In, b: In) => Rational;
 /** 余り a − b·⌊a÷b⌋（b＝0 は止める。符号は b と同じ。Python の % と同じ） */
 export declare const mod: (a: In, b: In) => Rational;
+/** 積 Πx（空の積は 1） */
+export declare function product(xs: readonly In[]): Rational;
+/** 各要素に k を足した並び */
+export declare function addEach(xs: readonly In[], k: In): Rational[];
+/** 各要素を k で割った並び（k＝0 は止める） */
+export declare function divEach(xs: readonly In[], k: In): Rational[];
+/** 累積和（前から足していった並び） */
+export declare function cumsum(xs: readonly In[]): Rational[];
+/** i 番目（0 から数える。範囲の外は止める） */
+export declare function at(xs: readonly In[], i: In): Rational;
+/**
+ * 階級に分けて数える（左を含み右を含まない：lo＋k·w 以上 lo＋(k＋1)·w 未満）。階級は lo から、いちばん大きい値を含む階級まで作る。
+ * w は正。lo より小さい値があれば止める（数えられない値を黙って落とさない）。
+ */
+export declare function countBinsLeftClosed(xs: readonly In[], lo: In, w: In): Rational[];
+/**
+ * 度数の並びから、中央の位置（(n＋1)÷2 番目の切り捨てと切り上げ）が入る段階の番号（0 から）を 2 つ返す。
+ * 2 つが同じなら中央はその段階、違えば 2 つの段階の間。度数は 0 以上の整数で、合計は正。
+ */
+export declare function countsMedianPositions(counts: readonly In[]): [Rational, Rational];
+/**
+ * 最頻値（どの値も 1 回ずつなら「無し」として空の並びを返す。並ぶときは全部を小さい順に）。
+ * modes（全部が 1 回ずつなら全部を返す）とは、全部が 1 回ずつのときの決め方だけが違う。教科書の代表値のラボはこちら。
+ */
+export declare function modesRepeated(xs: readonly In[]): Rational[];
+/** 刈り込み平均：小さい順に並べ、両端から ⌊n·p⌋ 個ずつ除いた残りの平均（0≦p＜1/2） */
+export declare function trimmedMean(xs: readonly In[], p: In): Rational;
 export {};

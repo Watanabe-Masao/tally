@@ -2,7 +2,7 @@
 // 浮動小数の近い値で持たないのは、丸めの境目を正しく決めるため。n 乗根は、丸める桁まで 10 の累乗を掛けた整数の n 乗根（切り捨て）で
 // 桁を求めるので、浮動小数の誤差で 1 つ上下の桁に落ちない。ちょうど割り切れる（完全な n 乗）ときは、有理数に戻す。
 
-import { cmp, div as divQ, made, mul as mulQ, pow as powQ, q, rational, toNumber, type Rational } from "./rational";
+import { add as addQ, cmp, div as divQ, made, mul as mulQ, pow as powQ, q, rational, sub as subQ, toNumber, type Rational } from "./rational";
 
 /**
  * Tally の値の型（値の種類は 3 つ。2026-12-10 の設計の決定。外部レビュー T-03）。木を流れる値は、どれもこの型。
@@ -157,4 +157,32 @@ export function divV(a: Value, b: Value): Value {
   }
   if (b.kind === "root") return mulV(a, rootOf(b.sign, divQ(rational(1n), b.radicand), b.n));
   throw new RangeError("この値の組の割り算はまだできない（近い値）");
+}
+
+// 足し算・引き算（2026-12-11）：ちょうどの数どうしはちょうど。根が混ざるときは、近い値（区間）にして計算する。
+// 区間の端は、それぞれの値を小数第 DIGITS 位で切り捨てた数と、それに 10^-DIGITS を足した数（ちょうど割り切れるなら幅 0）。
+// 区間の演算なので、真の値が区間の中にあることは保たれる。丸めと大小は、区間が境目をまたがなければ決まる（またげば止まる）。
+const DIGITS = 40;
+/** 値を、真の値を含む区間 [lo, hi] にする（ちょうどの数は幅 0）。 */
+export function toInterval(x: Value): { lo: Rational; hi: Rational } {
+  if (x.kind === "exact") return { lo: x.value, hi: x.value };
+  if (x.kind === "approx") return { lo: x.lo, hi: x.hi };
+  const t = truncateAt(x, DIGITS);
+  const s10 = 10n ** BigInt(DIGITS);
+  const a = rational(BigInt(t.sign) * t.int, s10);
+  if (!t.inexact) return { lo: a, hi: a };
+  const b = rational(BigInt(t.sign) * (t.int + 1n), s10);
+  return t.sign < 0 ? { lo: b, hi: a } : { lo: a, hi: b };
+}
+/** 値どうしの足し算（根が混ざれば近い値） */
+export function addV(a: Value, b: Value): Value {
+  if (a.kind === "exact" && b.kind === "exact") return exact(addQ(a.value, b.value));
+  const x = toInterval(a), y = toInterval(b);
+  return approx(addQ(x.lo, y.lo), addQ(x.hi, y.hi));
+}
+/** 値どうしの引き算（根が混ざれば近い値） */
+export function subV(a: Value, b: Value): Value {
+  if (a.kind === "exact" && b.kind === "exact") return exact(subQ(a.value, b.value));
+  const x = toInterval(a), y = toInterval(b);
+  return approx(subQ(x.lo, y.hi), subQ(x.hi, y.lo));
 }

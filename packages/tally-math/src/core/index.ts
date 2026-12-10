@@ -3,6 +3,6 @@
 // 正しさは test/calc-*.test.ts が守る：独立な見本（scripts/calc_oracle.py。Python の Fraction と Decimal で、この実装とは別に求めた値）と
 // ちょうど一致すること、四則の決まり（交換・結合・分配）と統計量の性質、丸めの境目。
 export * from "./rational";
-export { exact, approx, root, sqrt, iroot, truncateAt, realToNumber, compareToRational, mulV, divV, type Value } from "./real";
+export { exact, approx, root, sqrt, iroot, truncateAt, realToNumber, compareToRational, mulV, divV, addV, subV, toInterval, type Value } from "./real";
 export * from "./stats";
 export { roundHalfUp, type RoundedValue } from "./round";
