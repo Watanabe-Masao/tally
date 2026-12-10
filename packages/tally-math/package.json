@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@tally/tally": "0.1.0",
     "fraction.js": "^5.3.4"
   },
   "private": true,

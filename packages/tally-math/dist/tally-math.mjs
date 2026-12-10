@@ -1266,22 +1266,128 @@ var present_exports = /* @__PURE__ */ __exportAll({
 	fixed: () => fixed,
 	number: () => number
 });
-// packages/tally-math/src/ops.ts
-const CORE_ID = "tally-math";
-const CORE_VERSION = "0.1.0";
+// packages/tally-math/src/spec.ts
+const isList = (x) => Array.isArray(x);
+function arity(args, n, name) {
+	if (args.length !== n) throw new RangeError(`${name} は ${n} 個の値を取る（今 ${args.length} 個）`);
+}
+/** ちょうどの有理数として取り出す（根・近い値・並びは止める）。 */
+function q1(x, name) {
+	if (isList(x)) throw new RangeError(`${name} は数を取る（並びが来た）`);
+	if (x.kind !== "exact") throw new RangeError(`${name} はちょうどの数を取る（${x.kind === "root" ? "根" : "近い値"}が来た）`);
+	return x.value;
+}
+function list(x, name) {
+	if (!isList(x)) throw new RangeError(`${name} は並び（データ）を取る`);
+	return x.map((v) => q1(v, name));
+}
+function int(x, name) {
+	const r = q1(x, name);
+	if (r.d !== 1n || r.n > BigInt(Number.MAX_SAFE_INTEGER) || r.n < -BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError(`${name} は整数を取る`);
+	return Number(r.n);
+}
+const E = (r) => exact(r);
+const value = (x, name) => {
+	if (isList(x)) throw new RangeError(`${name} は数を取る（並びが来た）`);
+	return x;
+};
+const two = (promise, name, f) => ({
+	promise,
+	apply: (a) => (arity(a, 2, name), E(f(q1(a[0], name), q1(a[1], name))))
+});
+const one = (promise, name, f) => ({
+	promise,
+	apply: (a) => (arity(a, 1, name), E(f(q1(a[0], name))))
+});
+const data = (promise, name, f) => ({
+	promise,
+	apply: (a) => {
+		arity(a, 1, name);
+		const r = f(list(a[0], name));
+		return "kind" in r ? r : E(r);
+	}
+});
 const OPS = {
-	add: "core.plus",
-	sub: "core.minus",
-	mul: "core.times",
-	div: "core.over",
-	pow: "core.pow",
-	sqrt: "core.sqrt",
-	round: "core.roundHalfUp",
-	sum: null,
+	add: two("core.plus", "add", (a, b) => plus(a, b)),
+	sub: two("core.minus", "sub", minus),
+	mul: {
+		promise: "core.mulV",
+		apply: (a) => (arity(a, 2, "mul"), mulV(value(a[0], "mul"), value(a[1], "mul")))
+	},
+	div: {
+		promise: "core.divV",
+		apply: (a) => (arity(a, 2, "div"), divV(value(a[0], "div"), value(a[1], "div")))
+	},
+	neg: {
+		promise: "core.mulV",
+		apply: (a) => (arity(a, 1, "neg"), mulV(exact(q(-1)), value(a[0], "neg")))
+	},
+	pow: {
+		promise: "core.pow",
+		apply: (a) => (arity(a, 2, "pow"), E(pow(q1(a[0], "pow"), int(a[1], "pow の指数"))))
+	},
+	sqrt: {
+		promise: "core.sqrt",
+		apply: (a) => (arity(a, 1, "sqrt"), sqrt(q1(a[0], "sqrt")))
+	},
+	abs: one("core.absolute", "abs", absolute),
+	floor: one("core.floor", "floor", floor),
+	ceil: one("core.ceil", "ceil", ceil),
+	floorDiv: two("core.floorDiv", "floorDiv", floorDiv),
+	mod: two("core.mod", "mod", mod),
+	round: {
+		promise: "core.roundHalfUp",
+		apply: (a) => (arity(a, 2, "round"), E(roundHalfUp(value(a[0], "round"), int(a[1], "round の桁")).value))
+	},
+	sum: data("core.sum", "sum", sum),
+	count: data("core.count", "count", count),
+	mean: data("core.mean", "mean", mean),
+	median: data("core.median", "median", median),
+	max: data("core.max", "max", max),
+	min: data("core.min", "min", min),
+	range: data("core.range", "range", range),
+	sumSq: data("core.sumSq", "sumSq", sumSq),
+	dataVar: data("core.dataVar", "dataVar", dataVar),
+	unbiasedVar: data("core.unbiasedVar", "unbiasedVar", unbiasedVar),
+	dataSd: data("core.dataSd", "dataSd", dataSd),
+	sampleSd: data("core.sampleSd", "sampleSd", sampleSd),
+	cv: data("core.cv", "cv", cv),
+	geometricMean: data("core.geometricMean", "geometricMean", geometricMean),
+	harmonicMean: data("core.harmonicMean", "harmonicMean", harmonicMean),
+	quantile: {
+		promise: "core.quantile",
+		apply: (a) => (arity(a, 2, "quantile"), E(quantile(list(a[0], "quantile"), q1(a[1], "quantile の p"))))
+	},
+	weightedMean: {
+		promise: "core.weightedMean",
+		apply: (a) => (arity(a, 2, "weightedMean"), E(weightedMean(list(a[0], "weightedMean"), list(a[1], "weightedMean の重み"))))
+	},
 	prod: null,
-	neg: null,
-	abs: null,
 	int: null,
 	fn: null
 };
-export { CORE_ID, CORE_VERSION, OPS, core_exports as core, present_exports as present };
+const CORE_ID = "tally-math";
+const CORE_VERSION = "0.1.0";
+/** 数を書いた文字を、浮動小数を経ずに芯の値にする（並びは要素ごと）。 */
+function fromData(d) {
+	if (Array.isArray(d)) return d.map((s) => exact(q(s)));
+	if (typeof d !== "string") throw new RangeError("データは数を書いた文字か、その並び");
+	return exact(q(d));
+}
+function inDomain(v, d) {
+	const ok = (x) => {
+		const lo = d.min === void 0 ? 1 : compareToRational(x, q(d.min));
+		const hi = d.max === void 0 ? -1 : compareToRational(x, q(d.max));
+		return (d.minOpen ? lo > 0 : lo >= 0) && (d.maxOpen ? hi < 0 : hi <= 0);
+	};
+	return isList(v) ? v.every(ok) : ok(v);
+}
+/** 骨格の評価（contract.evaluate）に渡す芯の約束。 */
+const SPEC = {
+	id: CORE_ID,
+	version: CORE_VERSION,
+	ops: OPS,
+	fromData,
+	inDomain
+};
+export { CORE_ID, CORE_VERSION, OPS, SPEC, core_exports as core, present_exports as present };
