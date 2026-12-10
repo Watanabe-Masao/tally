@@ -14,14 +14,20 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run check
-  # Tally の外の確かめ（Assure の main）を、この変更で作り直した束に当てる。落ちる変更はマージしない
+  # Tally の外の確かめ（Assure）を、この変更で作り直した束に当てる。落ちる変更はマージしない。
+  # Assure に同じ名前のブランチがあればそれを、無ければ main を使う（Tally の型を変える変更と、それに合わせた Assure の変更を対で確かめる）
   assure:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { path: tally }
+      - id: pair
+        run: |
+          b="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if git ls-remote --exit-code --heads https://github.com/Watanabe-Masao/assure "$b" >/dev/null; then echo "ref=$b" >> "$GITHUB_OUTPUT"; else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        with: { repository: Watanabe-Masao/assure, path: assure }
+        with: { repository: Watanabe-Masao/assure, path: assure, ref: "${{ steps.pair.outputs.ref }}" }
+      - run: echo "Assure のブランチ：${{ steps.pair.outputs.ref }}"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
