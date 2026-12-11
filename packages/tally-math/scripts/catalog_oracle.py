@@ -311,6 +311,7 @@ DEFS = {
     "P-MUL-EACH": ("Lx", lambda xs, k: [x * k for x in xs]),
     "P-COUNT-IN-RANGE-LEFT-CLOSED": ("Lxx", in_range),
     "P-COUNT-BELOW": ("Lx", lambda xs, b: Fraction(sum(1 for x in xs if x < b))),
+    "P-SORT-ASC": ("L", lambda xs: sorted(xs)),
     "P-CUMSUM": ("L", cumsum),
     "P-COUNT-BINS-LEFT-CLOSED": ("Lxw", count_bins),
     "P-COUNTS-MEDIAN-POSITIONS": ("C", counts_median),

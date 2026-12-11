@@ -55,6 +55,7 @@ export const CATALOG: readonly Entry[] = [
   P("P-MUL-EACH", "mulEach", ["xs", "k"], "各要素に k を掛けた並び"),
   P("P-COUNT-IN-RANGE-LEFT-CLOSED", "countInRange", ["xs", "a", "b"], "a 以上 b 未満の個数"),
   P("P-COUNT-BELOW", "countBelow", ["xs", "b"], "b 未満の個数"),
+  P("P-SORT-ASC", "sort", ["xs"], "小さい順に並べ直した並び（順位の何番目かは P-AT で取り出す）"),
   P("P-CUMSUM", "cumsum", ["xs"], "累積和の並び"),
   P("P-COUNT-BINS-LEFT-CLOSED", "countBins", ["xs", "lo", "w"], "lo＋k·w 以上 lo＋(k＋1)·w 未満に入る個数の並び（lo から最大の値を含む階級まで）"),
   P("P-COUNTS-MEDIAN-POSITIONS", "countsMedian", ["counts"], "度数の並びで、(n＋1)÷2 番目の切り捨てと切り上げが入る段階の番号（0 から）の 2 つ"),

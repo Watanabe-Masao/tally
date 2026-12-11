@@ -72,6 +72,8 @@ export declare function product(xs: readonly In[]): Rational;
 export declare function addEach(xs: readonly In[], k: In): Rational[];
 /** 各要素を k で割った並び（k＝0 は止める） */
 export declare function divEach(xs: readonly In[], k: In): Rational[];
+/** 小さい順に並べ直した並び（同じ値はそのまま並べる） */
+export declare function sortAsc(xs: readonly In[]): Rational[];
 /** 累積和（前から足していった並び） */
 export declare function cumsum(xs: readonly In[]): Rational[];
 /** i 番目（0 から数える。範囲の外は止める） */

@@ -813,6 +813,22 @@
    "fingerprint": "a8989624ada4001f"
   },
   {
+   "id": "core.sortAsc",
+   "version": 1,
+   "role": "計算",
+   "definition": "小さい順に並べ直した並び（同じ値はそのまま並べる）",
+   "convention": "",
+   "domain": "並び",
+   "accuracy": "ちょうど（有理数）",
+   "citations": [
+    {
+     "source": "定義（definition の欄のとおり）",
+     "locator": ""
+    }
+   ],
+   "fingerprint": "cb362867f93f5440"
+  },
+  {
    "id": "core.cumsum",
    "version": 1,
    "role": "計算",
