@@ -83,7 +83,7 @@ Tally は、意味を持たない関数を、入力と出力に責任を持っ�
 
 - packages/tally-math の core：純粋関数と複合関数が 1 つの層に混ざっている（平均・分散・標準偏差・変動係数などは複合関数の層へ分け直す）。
 - packages/tally（骨格）の契約・条件・量の種類・言葉のセット・つなぎ・場合分け・約束と証明の一覧・公開の関所：意味と結び付けの仕組みなので、Assure の契約層へ移す。
-- 芯の確かめ（独立した見本 oracle.py と core-*.test.ts。丸めと根の境目を深く見る）：今は assure にあるが、Tally が保証するので Tally へ移す。一覧の全部の ID の見本は Tally に置いた（上）。
+- 芯の確かめ（独立した見本 scripts/core_oracle.py と core-*.test.ts・present-number.test.ts。丸めと根の境目を深く見る）：2026-12-11 に assure から Tally へ移した（Tally が保証するので）。
 
 ## 経緯
 
