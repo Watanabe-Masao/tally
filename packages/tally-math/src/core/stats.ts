@@ -223,6 +223,10 @@ export function divEach(xs: readonly In[], k: In): Rational[] {
   const kk = q(k);
   return all(xs).map((x) => div(x, kk));
 }
+/** 小さい順に並べ直した並び（同じ値はそのまま並べる） */
+export function sortAsc(xs: readonly In[]): Rational[] {
+  return sorted(all(xs));
+}
 /** 累積和（前から足していった並び） */
 export function cumsum(xs: readonly In[]): Rational[] {
   let s = ZERO;
